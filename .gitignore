@@ -1,0 +1,26 @@
+# Documentacao local (nao publicada por enquanto)
+docs/
+
+# Power BI
+*.pbix
+*.pbit
+.pbi/localSettings.json
+.pbi/cache.abf
+**/.pbi/cache.abf
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Saidas geradas
+validation/reports/
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
