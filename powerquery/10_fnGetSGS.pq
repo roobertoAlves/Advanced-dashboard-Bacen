@@ -15,7 +15,8 @@
 //             {"erro":{"statusCode":404,"detail":"br.gov.bcb.pec.sgs.comum.
 //             excecoes.SGSNegocioException: Value(s) not found"}}
 //             Consequencia: um codigo SGS errado carrega 0 linhas em vez de
-//             falhar; a pagina de Qualidade de Dados mostra Linhas = 0.
+//             falhar; LogIngestao (juncao com DimIndicador) e a pagina de
+//             Qualidade de Dados mostram Linhas = 0 para o indicador.
 // Entradas: codigo (codigo SGS), inicio, fim, diaria (true = Periodicity Daily);
 //           parametro pBaseUrl.
 // Saidas  : tabela Data (date), Valor (number), Origem (text = "API"),

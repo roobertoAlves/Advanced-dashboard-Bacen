@@ -131,4 +131,10 @@ atualizado no Power BI Desktop.
   snapshot.
 - Consequencia do 404 como janela vazia: um codigo SGS errado na semente
   carrega **0 linhas** em vez de falhar a atualizacao. A pagina de Qualidade de
-  Dados mostra isso como Linhas = 0 para o indicador (ver `LogIngestao`).
+  Dados mostra isso como Linhas = 0 para o indicador: `LogIngestao` parte da
+  consulta `DimIndicador` (juncao externa com o fato), entao todo indicador do
+  catalogo aparece, com `Linhas = 0` e `Origem = "Nenhuma"` quando nao ha linhas.
+- Erro de digitacao no caminho de `pBaseUrl` (ex.: `/dados/seri/`) faz toda
+  chamada responder 404: todas as series carregam 0 linhas, sem erro e sem
+  fallback (um host errado ainda falha e cai para o snapshot). O sinal e a
+  pagina de Qualidade de Dados com Linhas = 0 para todas as series.

@@ -8,7 +8,8 @@
 //           max(pDataInicio, SeriesStart); diaria = Periodicity "Daily".
 // Entradas: indicadorID (DimIndicador[IndicadorID]); funcao
 //           fnLerSeedIndicador (a consulta DimIndicador nao e referenciada,
-//           para evitar Formula.Firewall); consulta qDataFimPadrao; parametros pDataInicio, pDataFim, pUsarFallbackCSV;
+//           para evitar Formula.Firewall); consulta qDataFimPadrao;
+//           parametros pDataInicio, pDataFim, pUsarFallbackCSV;
 //           funcoes fnGetSGS e fnGetSnapshot.
 // Saidas  : tabela Data (date), Valor (number), IndicadorID (Int64),
 //           Origem (text: "API" ou "Snapshot"), limitada a [inicio, fim].
