@@ -1,0 +1,4 @@
+FonteID,Institution,System,URL,License
+1,Banco Central do Brasil,SGS - Sistema Gerenciador de Series Temporais,https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados,Open Data Commons Open Database License (ODbL)
+2,IBGE - Instituto Brasileiro de Geografia e Estatistica,SNIPC distribuido via SGS/BCB,https://www.ibge.gov.br,Nao verificada (serie redistribuida pelo SGS)
+3,FGV IBRE - Fundacao Getulio Vargas,IGP distribuido via SGS/BCB,https://portalibre.fgv.br,Nao verificada (serie redistribuida pelo SGS)
