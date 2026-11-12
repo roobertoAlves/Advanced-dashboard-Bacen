@@ -222,3 +222,39 @@ def test_fetch_series_request_exception_every_attempt_raises():
         )
     assert exc.value.status is None
     assert exc.value.code == 432
+
+
+def test_fetch_series_404_is_empty_window_and_continues():
+    session = FakeSession(
+        [FakeResponse(404), FakeResponse(200, rows(("01/01/2010", "3")))]
+    )
+    sleeps = []
+    df, dropped = fetch_series(
+        432, date(2000, 1, 1), date(2010, 6, 30), daily=True,
+        session=session, sleep=sleeps.append,
+    )
+    assert len(session.calls) == 2
+    assert sleeps == []
+    assert dropped == 0
+    assert list(df["Data"]) == [pd.Timestamp("2010-01-01")]
+    assert list(df["Valor"]) == [3.0]
+
+
+def test_fetch_series_404_only_returns_empty_frame():
+    df, dropped = fetch_series(
+        432, date(1990, 1, 1), date(1990, 12, 31), daily=False,
+        session=FakeSession([FakeResponse(404)]),
+    )
+    assert df.empty and dropped == 0
+    assert list(df.columns) == ["Data", "Valor"]
+
+
+def test_fetch_series_400_still_raises_without_retry():
+    session = FakeSession([FakeResponse(400), FakeResponse(200)])
+    with pytest.raises(SGSError) as exc:
+        fetch_series(
+            432, date(2020, 1, 1), date(2020, 12, 31), daily=False,
+            session=session, sleep=lambda s: None,
+        )
+    assert exc.value.status == 400
+    assert len(session.calls) == 1

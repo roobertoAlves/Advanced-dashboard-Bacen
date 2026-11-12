@@ -1,4 +1,8 @@
-"""Client for the BACEN SGS open-data API (date-range queries only)."""
+"""Client for the BACEN SGS open-data API (date-range queries only).
+
+API fact: a window with no data returns HTTP 404 (body "Value(s) not found"),
+which is treated as an empty window, not an error. Other 4xx fail immediately.
+"""
 import time
 from datetime import date, timedelta
 
@@ -73,7 +77,7 @@ def parse_response(payload: list[dict], end: date | None = None) -> tuple[pd.Dat
 
 
 def _get_json(code, url, session, retries, sleep):
-    """GET with backoff (1s, 2s, 4s...) on status >= 500 and network errors."""
+    """GET with backoff (1s, 2s, 4s...) on status >= 500 and network errors; 404 -> []."""
     status = None
     for attempt in range(retries + 1):
         if attempt:
@@ -84,6 +88,8 @@ def _get_json(code, url, session, retries, sleep):
             status = None
             continue
         status = response.status_code
+        if status == 404:  # no data in this window
+            return []
         if status < 400:
             return response.json()
         if status < 500:
