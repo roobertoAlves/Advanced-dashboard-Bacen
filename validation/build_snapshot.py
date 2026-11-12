@@ -38,7 +38,7 @@ def build_snapshot(
         series_start = date.fromisoformat(str(row.SeriesStart)[:10])
         daily = row.Periodicity == "Daily"
         try:
-            df, dropped = fetcher(code, max(start, series_start), end, daily)
+            df, dropped, future = fetcher(code, max(start, series_start), end, daily)
         except SGSError as exc:
             raise RuntimeError(
                 f"SGS series {code} failed (status {exc.status}): {exc.url}"
@@ -48,6 +48,7 @@ def build_snapshot(
         series[str(code)] = {
             "rows": int(len(df)),
             "dropped_rows": int(dropped),
+            "future_rows": int(future),
             "first_date": None if empty else df["Data"].min().strftime("%Y-%m-%d"),
             "last_date": None if empty else df["Data"].max().strftime("%Y-%m-%d"),
         }
@@ -57,9 +58,8 @@ def build_snapshot(
         "end": end.isoformat(),
         "series": series,
     }
-    (out_dir / "manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    with open(out_dir / "manifest.json", "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     return manifest
 
 

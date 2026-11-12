@@ -14,11 +14,14 @@ from validation.sgs_client import (
 
 
 class FakeResponse:
-    def __init__(self, status_code, payload=None):
+    def __init__(self, status_code, payload=None, invalid_json=False):
         self.status_code = status_code
         self._payload = payload if payload is not None else []
+        self._invalid_json = invalid_json
 
     def json(self):
+        if self._invalid_json:
+            raise requests.JSONDecodeError("Expecting value", "<html>", 0)
         return self._payload
 
 
@@ -76,7 +79,7 @@ def test_split_windows_leap_day_start():
 
 
 def test_parse_response_drops_blank_and_dedups():
-    df, dropped = parse_response(
+    df, dropped, future = parse_response(
         rows(
             ("01/01/2020", "4.5"),
             ("02/01/2020", ""),
@@ -84,15 +87,15 @@ def test_parse_response_drops_blank_and_dedups():
             ("01/01/2020", "4.75"),
         )
     )
-    assert dropped == 2
+    assert (dropped, future) == (2, 0)
     assert len(df) == 1 and df.loc[0, "Valor"] == 4.75
 
 
 def test_parse_response_types_and_order():
-    df, dropped = parse_response(
+    df, dropped, future = parse_response(
         rows(("02/01/2020", "12.25"), ("01/01/2020", "1"))
     )
-    assert dropped == 0
+    assert (dropped, future) == (0, 0)
     assert list(df.columns) == ["Data", "Valor"]
     assert pd.api.types.is_datetime64_any_dtype(df["Data"])
     assert df["Valor"].dtype == "float64"
@@ -100,18 +103,18 @@ def test_parse_response_types_and_order():
     assert list(df.index) == [0, 1]
 
 
-def test_parse_response_drops_rows_after_end():
-    df, dropped = parse_response(
-        rows(("31/12/2020", "1"), ("01/01/2021", "2"), ("01/02/2021", "3")),
+def test_parse_response_counts_rows_after_end_separately():
+    df, dropped, future = parse_response(
+        rows(("31/12/2020", "1"), ("01/01/2021", "2"), ("01/02/2021", "3"), ("02/02/2021", "")),
         end=date(2020, 12, 31),
     )
-    assert dropped == 2
+    assert (dropped, future) == (1, 2)
     assert list(df["Data"]) == [pd.Timestamp("2020-12-31")]
 
 
 def test_parse_response_empty_payload():
-    df, dropped = parse_response([])
-    assert dropped == 0 and df.empty
+    df, dropped, future = parse_response([])
+    assert dropped == 0 and future == 0 and df.empty
     assert list(df.columns) == ["Data", "Valor"]
     assert df["Valor"].dtype == "float64"
 
@@ -123,7 +126,7 @@ def test_fetch_series_two_daily_windows_dedup_boundary():
             FakeResponse(200, rows(("31/12/2009", "2.5"), ("01/01/2010", "3"))),
         ]
     )
-    df, dropped = fetch_series(
+    df, dropped, future = fetch_series(
         11, date(2000, 1, 1), date(2010, 6, 30), daily=True, session=session
     )
     assert len(session.calls) == 2
@@ -136,10 +139,10 @@ def test_fetch_series_two_daily_windows_dedup_boundary():
         pd.Timestamp("2010-01-01"),
     ]
     assert list(df["Valor"]) == [1.0, 2.5, 3.0]
-    assert dropped == 0
+    assert (dropped, future) == (0, 0)
 
 
-def test_fetch_series_sums_dropped_and_drops_after_end():
+def test_fetch_series_sums_invalid_and_future_separately():
     session = FakeSession(
         [
             FakeResponse(200, rows(("01/01/2000", ""), ("02/01/2000", "1"))),
@@ -148,10 +151,10 @@ def test_fetch_series_sums_dropped_and_drops_after_end():
             ),
         ]
     )
-    df, dropped = fetch_series(
+    df, dropped, future = fetch_series(
         11, date(2000, 1, 1), date(2010, 6, 30), daily=True, session=session
     )
-    assert dropped == 3
+    assert (dropped, future) == (2, 1)
     assert list(df["Valor"]) == [1.0, 2.0]
 
 
@@ -179,7 +182,7 @@ def test_fetch_series_500_every_attempt_raises_after_backoff():
 def test_fetch_series_500_then_200_returns_data():
     session = FakeSession([FakeResponse(500), FakeResponse(200, rows(("01/01/2020", "5")))])
     sleeps = []
-    df, dropped = fetch_series(
+    df, dropped, _ = fetch_series(
         432, date(2020, 1, 1), date(2020, 12, 31), daily=False,
         session=session, sleep=sleeps.append,
     )
@@ -205,7 +208,7 @@ def test_fetch_series_retries_on_request_exception():
         [requests.ConnectionError("boom"), FakeResponse(200, rows(("01/01/2020", "5")))]
     )
     sleeps = []
-    df, _ = fetch_series(
+    df, _, _ = fetch_series(
         432, date(2020, 1, 1), date(2020, 12, 31), daily=False,
         session=session, sleep=sleeps.append,
     )
@@ -229,7 +232,7 @@ def test_fetch_series_404_is_empty_window_and_continues():
         [FakeResponse(404), FakeResponse(200, rows(("01/01/2010", "3")))]
     )
     sleeps = []
-    df, dropped = fetch_series(
+    df, dropped, _ = fetch_series(
         432, date(2000, 1, 1), date(2010, 6, 30), daily=True,
         session=session, sleep=sleeps.append,
     )
@@ -241,11 +244,11 @@ def test_fetch_series_404_is_empty_window_and_continues():
 
 
 def test_fetch_series_404_only_returns_empty_frame():
-    df, dropped = fetch_series(
+    df, dropped, future = fetch_series(
         432, date(1990, 1, 1), date(1990, 12, 31), daily=False,
         session=FakeSession([FakeResponse(404)]),
     )
-    assert df.empty and dropped == 0
+    assert df.empty and dropped == 0 and future == 0
     assert list(df.columns) == ["Data", "Valor"]
 
 
@@ -258,3 +261,32 @@ def test_fetch_series_400_still_raises_without_retry():
         )
     assert exc.value.status == 400
     assert len(session.calls) == 1
+
+
+def test_fetch_series_invalid_json_is_retried():
+    session = FakeSession(
+        [FakeResponse(200, invalid_json=True), FakeResponse(200, rows(("01/01/2020", "5")))]
+    )
+    sleeps = []
+    df, dropped, _ = fetch_series(
+        432, date(2020, 1, 1), date(2020, 12, 31), daily=False,
+        session=session, sleep=sleeps.append,
+    )
+    assert list(df["Valor"]) == [5.0] and dropped == 0
+    assert len(session.calls) == 2
+    assert sleeps == [1]
+
+
+def test_fetch_series_invalid_json_every_attempt_raises_with_status():
+    session = FakeSession([FakeResponse(200, invalid_json=True) for _ in range(4)])
+    sleeps = []
+    with pytest.raises(SGSError) as exc:
+        fetch_series(
+            432, date(2020, 1, 1), date(2020, 12, 31), daily=False,
+            session=session, sleep=sleeps.append,
+        )
+    assert exc.value.status == 200
+    assert exc.value.code == 432
+    assert exc.value.url == build_url(432, date(2020, 1, 1), date(2020, 12, 31))
+    assert len(session.calls) == 4
+    assert sleeps == [1, 2, 4]

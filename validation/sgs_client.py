@@ -45,17 +45,20 @@ def split_windows(start: date, end: date, max_years: int = 10) -> list[tuple[dat
     return windows
 
 
-def parse_response(payload: list[dict], end: date | None = None) -> tuple[pd.DataFrame, int]:
-    """Build a Data/Valor frame; returns it with the count of dropped rows.
+def parse_response(
+    payload: list[dict], end: date | None = None
+) -> tuple[pd.DataFrame, int, int]:
+    """Build a Data/Valor frame; returns (df, dropped_invalid, dropped_future).
 
-    Dropped: unparseable dates, blank/"-"/non-numeric values, and dates after
-    `end`. Duplicate dates keep the last row (not counted as dropped).
+    dropped_invalid: unparseable dates and blank/"-"/non-numeric values.
+    dropped_future: valid rows dated after `end`. Duplicate dates keep the
+    last row (not counted in either).
     """
     if not payload:
         empty = pd.DataFrame(
             {"Data": pd.Series(dtype="datetime64[ns]"), "Valor": pd.Series(dtype="float64")}
         )
-        return empty, 0
+        return empty, 0, 0
     raw = pd.DataFrame(payload)
     df = pd.DataFrame(
         {
@@ -63,21 +66,27 @@ def parse_response(payload: list[dict], end: date | None = None) -> tuple[pd.Dat
             "Valor": pd.to_numeric(raw["valor"], errors="coerce").astype("float64"),
         }
     )
-    keep = df["Data"].notna() & df["Valor"].notna()
+    valid = df["Data"].notna() & df["Valor"].notna()
+    keep = valid.copy()
     if end is not None:
         keep &= df["Data"] <= pd.Timestamp(end)
-    dropped = int((~keep).sum())
+    dropped_invalid = int((~valid).sum())
+    dropped_future = int((valid & ~keep).sum())
     df = (
         df[keep]
         .drop_duplicates(subset="Data", keep="last")
         .sort_values("Data")
         .reset_index(drop=True)
     )
-    return df, dropped
+    return df, dropped_invalid, dropped_future
 
 
 def _get_json(code, url, session, retries, sleep):
-    """GET with backoff (1s, 2s, 4s...) on status >= 500 and network errors; 404 -> []."""
+    """GET with backoff (1s, 2s, 4s...); 404 -> [].
+
+    Retried: status >= 500, network errors and a 2xx/3xx body that is not
+    valid JSON. Other 4xx fail immediately.
+    """
     status = None
     for attempt in range(retries + 1):
         if attempt:
@@ -91,7 +100,10 @@ def _get_json(code, url, session, retries, sleep):
         if status == 404:  # no data in this window
             return []
         if status < 400:
-            return response.json()
+            try:
+                return response.json()
+            except ValueError:  # includes requests.JSONDecodeError
+                continue
         if status < 500:
             break
     raise SGSError(code, status, url)
@@ -105,24 +117,28 @@ def fetch_series(
     session=None,
     retries: int = 3,
     sleep=time.sleep,
-) -> tuple[pd.DataFrame, int]:
-    """Fetch a series; daily series are split into windows of at most 10 years."""
+) -> tuple[pd.DataFrame, int, int]:
+    """Fetch a series; returns (df, dropped_invalid, dropped_future).
+
+    Daily series are split into windows of at most 10 years.
+    """
     session = session or requests.Session()
     windows = split_windows(start, end) if daily else [(start, end)]
-    frames, total_dropped = [], 0
+    frames, total_invalid, total_future = [], 0, 0
     for w_start, w_end in windows:
         url = build_url(code, w_start, w_end)
         payload = _get_json(code, url, session, retries, sleep)
-        df, dropped = parse_response(payload, end=end)
-        total_dropped += dropped
+        df, invalid, future = parse_response(payload, end=end)
+        total_invalid += invalid
+        total_future += future
         if not df.empty:
             frames.append(df)
     if not frames:
-        return parse_response([])[0], total_dropped
+        return parse_response([])[0], total_invalid, total_future
     result = (
         pd.concat(frames, ignore_index=True)
         .drop_duplicates(subset="Data", keep="last")
         .sort_values("Data")
         .reset_index(drop=True)
     )
-    return result, total_dropped
+    return result, total_invalid, total_future

@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -26,17 +27,17 @@ def fake_fetcher(calls=None):
         if calls is not None:
             calls.append((code, start, end, daily))
         if code == 999:
-            return pd.DataFrame({"Data": pd.to_datetime([]), "Valor": pd.Series([], dtype="float64")}), 0
+            return pd.DataFrame({"Data": pd.to_datetime([]), "Valor": pd.Series([], dtype="float64")}), 0, 0
         df = pd.DataFrame(
             {"Data": pd.to_datetime(["2020-01-02", "2020-01-03"]), "Valor": [4.5, 4.25]}
         )
-        return df, 1
+        return df, 1, 2
 
     return fetch
 
 
 def test_load_seed_reads_real_seed():
-    seed = load_seed(__import__("pathlib").Path(SEED_PATH))
+    seed = load_seed(Path(SEED_PATH))
     assert {"CodigoSGS", "Periodicity", "SeriesStart"} <= set(seed.columns)
     assert len(seed) > 0
 
@@ -58,16 +59,19 @@ def test_build_snapshot_files_manifest_and_window(tmp_path):
     for code in (432, 433, 999):
         assert (tmp_path / f"sgs_{code}.csv").exists()
     assert (tmp_path / "sgs_999.csv").read_text(encoding="utf-8") == "Data,Valor\n"
-    on_disk = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    raw = (tmp_path / "manifest.json").read_bytes()
+    assert b"\r" not in raw and raw.endswith(b"}\n")
+    on_disk = json.loads(raw.decode("utf-8"))
     assert on_disk == manifest
     assert manifest["start"] == "2000-01-01" and manifest["end"] == "2026-01-01"
     assert manifest["generated_at"].endswith("Z") or "+" in manifest["generated_at"]
     assert list(manifest["series"]) == ["432", "433", "999"]
     assert manifest["series"]["432"] == {
-        "rows": 2, "dropped_rows": 1, "first_date": "2020-01-02", "last_date": "2020-01-03",
+        "rows": 2, "dropped_rows": 1, "future_rows": 2,
+        "first_date": "2020-01-02", "last_date": "2020-01-03",
     }
     assert manifest["series"]["999"] == {
-        "rows": 0, "dropped_rows": 0, "first_date": None, "last_date": None,
+        "rows": 0, "dropped_rows": 0, "future_rows": 0, "first_date": None, "last_date": None,
     }
     starts = {c: (s, d) for c, s, _, d in calls}
     assert starts[432] == (date(2000, 1, 1), True)
