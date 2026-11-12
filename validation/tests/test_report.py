@@ -75,6 +75,60 @@ def test_expected_values_cumulative(snap, seed):
     assert "n/d" in md
 
 
+def test_expected_values_render_resolved_period_and_all_columns(snap, seed):
+    md = render_report(seed, snap, ["2024-12-31", "last", "2024-07-15", "1990-01-01"],
+                       date(2025, 1, 10))
+    sec = md.split("## Valores esperados")[1].split("## Correlacoes mensais")[0]
+    header = next(ln for ln in sec.splitlines() if ln.startswith("| ref_date"))
+    assert header == "| " + " | ".join(report.EXPECTED_COLS) + " |"
+    for col in ("abs_change_1", "ma_6", "coef_variation", "is_outlier_iqr"):
+        assert col in report.EXPECTED_COLS
+    assert "| 2024-12-31 (2024-12) |" in sec
+    assert "| last (2024-12) |" in sec
+    # 13522 has no row for 2024-07 -> NaN month; 1990 precedes the series
+    assert "| 2024-07-15 (2024-07) |" in sec
+    assert "| 1990-01-01 (n/d) |" in sec
+
+
+def test_daily_series_reports_resolved_month(tmp_path):
+    days = pd.bdate_range("2024-09-02", "2024-10-15")
+    df = pd.DataFrame({"Data": days.strftime("%Y-%m-%d"),
+                       "Valor": [10.0 + i * 0.01 for i in range(len(days))]})
+    df.to_csv(tmp_path / "sgs_1.csv", index=False, lineterminator="\n")
+    seed = pd.DataFrame({
+        "CodigoSGS": [1], "Name": ["FX daily"], "NomePT": ["Cambio"], "Category": ["FX"],
+        "Unit": ["R$/US$"], "Periodicity": ["Daily"], "AggregationType": ["Last"],
+        "ChangeType": ["Stock"],
+    })
+    md = render_report(seed, tmp_path, ["last", "2024-12-31"], date(2024, 10, 16), pairs=[])
+    sec = md.split("## Valores esperados")[1].split("## Correlacoes mensais")[0]
+    last_oct = f"{df['Valor'].iloc[-1]:.4f}"
+    last_sep = f"{df.loc[df['Data'] <= '2024-09-30', 'Valor'].iloc[-1]:.4f}"
+    for ref in ("last (2024-10)", "2024-12-31 (2024-10)"):
+        row = next(ln for ln in sec.splitlines() if ln.startswith(f"| {ref} |"))
+        cells = [c.strip() for c in row.strip("|").split("|")]
+        assert cells[1:3] == [last_oct, last_sep]
+
+
+def test_summary_shows_dropped_and_future_rows(snap, seed):
+    m = json.loads((snap / "manifest.json").read_text(encoding="utf-8"))
+    m["series"]["433"]["future_rows"] = 3
+    (snap / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+    md = render_report(seed, snap, ["last"], date(2025, 1, 10))
+    summ = md.split("## Resumo do snapshot")[1].split("## Qualidade")[0]
+    assert "| CodigoSGS | rows | dropped_rows | future_rows | first_date | last_date |" in summ
+    assert "| 433 | 24 | 0 | 3 | 2023-01-01 | 2024-12-01 |" in summ
+    # older manifest without future_rows falls back to 0
+    assert "| 13522 | 23 | 0 | 0 |" in summ
+
+
+def test_limitations_cover_non_stationarity_and_monthly_grain(snap, seed):
+    md = render_report(seed, snap, ["last"], date(2025, 1, 10))
+    lim = md.split("## Limitacoes")[1]
+    assert "correlacao espuria" in lim
+    assert "grao mensal" in lim and "previous_value" in lim
+
+
 def test_correlations_and_skipped_pairs(snap, seed):
     md = render_report(seed, snap, ["last"], date(2025, 1, 10),
                        pairs=[(433, 13522), (432, 13522)])

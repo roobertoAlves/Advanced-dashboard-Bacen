@@ -150,7 +150,7 @@ def lagged_correlations(a: pd.Series, b: pd.Series, lags=(0, 3, 6, 12)) -> dict:
 
 
 COLUMNS = [
-    "ref_date", "value", "previous_value", "abs_change_1", "pct_change_1", "pct_change_12",
+    "ref_date", "resolved_period", "value", "previous_value", "abs_change_1", "pct_change_1", "pct_change_12",
     "ma_3", "ma_6", "ma_12", "cumulative_12m", "ytd", "hist_max", "hist_min", "std_dev",
     "coef_variation", "zscore", "is_outlier_z", "is_outlier_iqr", "volatility_12m",
 ]
@@ -167,8 +167,17 @@ def _position(s: pd.Series, ref: str) -> int:
     return int(idx.searchsorted(key, side="right")) - 1
 
 
+def _period_label(idx, pos: int) -> str:
+    key = idx[pos]
+    return str(key) if isinstance(key, pd.Period) else pd.Timestamp(key).strftime("%Y-%m")
+
+
 def expected_values(series: pd.Series, change_type: str, ref_dates: list) -> pd.DataFrame:
     """One row of expected measure values per reference date.
+
+    ``ref_date`` is kept as given; ``resolved_period`` is the "YYYY-MM" month
+    it resolved to (last non-NaN month for "last", the month on or before the
+    date otherwise), or None when the date precedes the series.
 
     History-based stats (hist_max/min, std_dev, coef_variation, zscore and
     both outlier flags) use the series up to and including the ref date.
@@ -190,8 +199,10 @@ def expected_values(series: pd.Series, change_type: str, ref_dates: list) -> pd.
     for ref in ref_dates:
         row = {c: np.nan for c in COLUMNS}
         row["ref_date"] = ref
+        row["resolved_period"] = None
         pos = _position(s, ref)
         if pos >= 0:
+            row["resolved_period"] = _period_label(s.index, pos)
             hist = s.iloc[: pos + 1]
             mean, std = hist.mean(), hist.std(ddof=1)
             row.update({k: v.iloc[pos] for k, v in full.items()})
@@ -204,4 +215,9 @@ def expected_values(series: pd.Series, change_type: str, ref_dates: list) -> pd.
             row["is_outlier_z"] = bool(outliers_z(hist).iloc[-1])
             row["is_outlier_iqr"] = bool(outliers_iqr(hist).iloc[-1])
         rows.append(row)
-    return pd.DataFrame(rows, columns=COLUMNS)
+    out = pd.DataFrame(rows, columns=COLUMNS)
+    # keep None (not NaN) for unresolved dates under pandas' string inference
+    out["resolved_period"] = pd.Series(
+        [r["resolved_period"] for r in rows], index=out.index, dtype="object"
+    )
+    return out

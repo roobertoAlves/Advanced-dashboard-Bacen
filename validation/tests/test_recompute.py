@@ -280,11 +280,12 @@ def test_expected_values_rows_and_columns():
     s = monthly([1.0] * 24 + [np.nan], start="2023-01")
     df = expected_values(s, "Rate", ["2024-12-31", "last", "2024-06-15", "1990-01-01"])
     assert list(df.columns) == [
-        "ref_date", "value", "previous_value", "abs_change_1", "pct_change_1", "pct_change_12",
+        "ref_date", "resolved_period", "value", "previous_value", "abs_change_1", "pct_change_1", "pct_change_12",
         "ma_3", "ma_6", "ma_12", "cumulative_12m", "ytd", "hist_max", "hist_min", "std_dev",
         "coef_variation", "zscore", "is_outlier_z", "is_outlier_iqr", "volatility_12m",
     ]
     assert df["ref_date"].tolist() == ["2024-12-31", "last", "2024-06-15", "1990-01-01"]
+    assert df["resolved_period"].tolist() == ["2024-12", "2024-12", "2024-06", None]
     dec = df.iloc[0]
     assert dec["value"] == 1.0
     assert round(dec["cumulative_12m"], 4) == 12.6825
@@ -298,6 +299,13 @@ def test_expected_values_rows_and_columns():
     assert df.iloc[2]["ytd"] == pytest.approx((1.01 ** 6 - 1) * 100)
     # date before the series: all NaN
     assert df.iloc[3].drop("ref_date").isna().all()
+
+
+def test_expected_values_fixed_date_resolves_to_earlier_month_with_data():
+    s = monthly([1.0, 2.0, 3.0], start="2024-01")
+    df = expected_values(s, "Stock", ["2024-06-30", "last"])
+    assert df["resolved_period"].tolist() == ["2024-03", "2024-03"]
+    assert df["value"].tolist() == [3.0, 3.0]
 
 
 def test_expected_values_history_is_up_to_ref_date():

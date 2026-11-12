@@ -24,9 +24,9 @@ CORRELATION_PAIRS: list[tuple[int, int]] = [
 ]
 LAGS = (0, 3, 6, 12)
 EXPECTED_COLS = [
-    "ref_date", "value", "previous_value", "pct_change_1", "pct_change_12", "ma_3",
-    "ma_12", "cumulative_12m", "ytd", "hist_max", "hist_min", "std_dev", "zscore",
-    "is_outlier_z", "volatility_12m",
+    "ref_date", "value", "previous_value", "abs_change_1", "pct_change_1", "pct_change_12",
+    "ma_3", "ma_6", "ma_12", "cumulative_12m", "ytd", "hist_max", "hist_min", "std_dev",
+    "coef_variation", "zscore", "is_outlier_z", "is_outlier_iqr", "volatility_12m",
 ]
 MAX_GAPS = 12
 
@@ -38,6 +38,10 @@ LIMITATIONS = """\
 - O z-score e sensivel a tendencia: series com tendencia forte geram z-scores altos sem que haja outlier real.
 - `n/d` (NaN) significa sem comparacao: o valor nao e definido para aquela data (historico insuficiente, divisao por zero ou mes sem dado).
 - Periodos incompletos: o mes corrente pode ter menos observacoes e alterar medias e somas mensais.
+- Nao estacionariedade: series em nivel com tendencia (saldos, precos, taxas) podem exibir correlacao alta entre si sem relacao real (correlacao espuria); prefira comparar variacoes.
+- Os valores esperados sao calculados no grao mensal: em series diarias, `value` e o ultimo valor do mes e `previous_value` e o ultimo valor do mes anterior, nao o dia util anterior.
+- `ref_date` mostra entre parenteses o mes resolvido (ex.: `last (2026-09)`, `2024-12-31 (2024-12)`); uma data fixa sem dado no proprio mes resolve para o ultimo mes anterior com linha.
+- `Level` (taxas anualizadas, razoes e indices ja acumulados): acumulado em 12 meses e no ano nao se aplicam (`n/d`); leia variacoes em pontos percentuais (`abs_change_1`); `pct_change_*` e uma variacao percentual de um percentual.
 """
 
 
@@ -74,9 +78,10 @@ def _summary_section(snapshot_dir: Path) -> list[str]:
     if not path.exists():
         return ["manifest.json nao encontrado no snapshot."]
     series = json.loads(path.read_text(encoding="utf-8")).get("series", {})
-    rows = [[c, s["rows"], s["dropped_rows"], s["first_date"], s["last_date"]]
-            for c, s in series.items()]
-    return _table(["CodigoSGS", "rows", "dropped_rows", "first_date", "last_date"], rows)
+    rows = [[c, s["rows"], s.get("dropped_rows", 0), s.get("future_rows", 0),
+             s["first_date"], s["last_date"]] for c, s in series.items()]
+    return _table(["CodigoSGS", "rows", "dropped_rows", "future_rows", "first_date",
+                   "last_date"], rows)
 
 
 def _quality_section(seed, snapshot_dir, today) -> list[str]:
@@ -103,6 +108,11 @@ def _cell(v):
     return str(v)
 
 
+def _ref_label(ref, period) -> str:
+    """Render a ref date with the month it resolved to, e.g. "last (2026-09)"."""
+    return f"{ref} ({period if isinstance(period, str) else 'n/d'})"
+
+
 def _expected_section(seed, snapshot_dir, ref_dates) -> list[str]:
     lines: list[str] = []
     for r in seed.itertuples(index=False):
@@ -111,10 +121,11 @@ def _expected_section(seed, snapshot_dir, ref_dates) -> list[str]:
         if m is None:
             lines.append(f"Sem valores esperados: {why}.")
             continue
-        ev = expected_values(m, r.ChangeType, ref_dates)[EXPECTED_COLS]
-        lines += _table(EXPECTED_COLS, [[_fmt(v) if c != "ref_date" else v
-                                         for c, v in zip(EXPECTED_COLS, row)]
-                                        for row in ev.itertuples(index=False)])
+        ev = expected_values(m, r.ChangeType, ref_dates)
+        refs = [_ref_label(d, p) for d, p in zip(ev["ref_date"], ev["resolved_period"])]
+        values = ev[EXPECTED_COLS[1:]].itertuples(index=False)
+        lines += _table(EXPECTED_COLS, [[ref] + [_fmt(v) for v in row]
+                                        for ref, row in zip(refs, values)])
     return lines
 
 
