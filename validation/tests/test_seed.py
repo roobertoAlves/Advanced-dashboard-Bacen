@@ -75,9 +75,33 @@ def test_dates_are_iso_and_plausible():
 def test_rates_and_stocks_are_consistent():
     df = _seed()
     rates = df[df["ChangeType"] == "Rate"]
-    assert rates["Unit"].str.startswith("%").all()
+    assert rates["Unit"].str.contains("%", regex=False).all()
     stocks = df[df["ChangeType"] == "Stock"]
-    assert not stocks["Unit"].str.startswith("%").any()
+    assert not stocks["Unit"].str.contains("%", regex=False).any()
+
+
+def test_units_follow_official_sgs_metadata():
+    # "Unidade padrao" da pagina de metadados do SGS (u.m.c. escrito como R$).
+    df = _seed()
+    allowed = {"% a.a.", "Var. % mensal", "%", "R$ (milhoes)", "R$ (mil)", "R$/US$", "US$ (milhoes)"}
+    assert set(df["Unit"]) <= allowed
+    unit = df.set_index("CodigoSGS")["Unit"]
+    assert unit.loc[20539] == "R$ (milhoes)"
+    assert unit.loc[3546] == "US$ (milhoes)"
+    assert {unit.loc[c] for c in (27790, 1835, 27805)} == {"R$ (mil)"}
+
+
+def test_series_start_uses_official_date_where_api_differs():
+    start = _seed().set_index("CodigoSGS")["SeriesStart"]
+    assert start.loc[4189] == "1986-07-31"
+    assert start.loc[27790] == "2001-12-03"
+    assert start.loc[1835] == "1988-07-31"
+    assert start.loc[3546] == "1970-12-31"
+
+
+def test_names_are_unique():
+    df = _seed()
+    assert df["Name"].is_unique and df["NomePT"].is_unique
 
 
 def test_every_category_is_covered():
