@@ -9,7 +9,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-CHANGE_TYPES = ("Rate", "Stock", "Flow")
+# Rate: period variation in % (compounded). Level: annualised rates, ratios and
+# already-accumulated indices (12m/YTD accumulation not applicable; read changes
+# in percentage points via abs_change). Stock: balances and prices. Flow: summed.
+CHANGE_TYPES = ("Rate", "Level", "Stock", "Flow")
 
 
 def load_series(path: Path) -> pd.DataFrame:
@@ -61,9 +64,15 @@ def _check_type(change_type: str) -> None:
         raise ValueError(f"unknown change type: {change_type!r}")
 
 
+def _not_applicable(s: pd.Series) -> pd.Series:
+    return pd.Series(np.nan, index=s.index, dtype="float64")
+
+
 def cumulative_12m(s: pd.Series, change_type: str) -> pd.Series:
-    """Trailing 12-month accumulation by change type (Rate/Flow/Stock)."""
+    """Trailing 12-month accumulation by change type; all NaN for Level."""
     _check_type(change_type)
+    if change_type == "Level":
+        return _not_applicable(s)
     if change_type == "Stock":
         return pct_change(s, 12)
     if change_type == "Flow":
@@ -73,8 +82,13 @@ def cumulative_12m(s: pd.Series, change_type: str) -> pd.Series:
 
 
 def ytd(s: pd.Series, change_type: str) -> pd.Series:
-    """Year-to-date accumulation; a NaN month makes the rest of its year NaN."""
+    """Year-to-date accumulation; a NaN month makes the rest of its year NaN.
+
+    All NaN for Level (accumulation not applicable).
+    """
     _check_type(change_type)
+    if change_type == "Level":
+        return _not_applicable(s)
     years = s.index.year
     if change_type == "Stock":
         dec = s[s.index.month == 12]

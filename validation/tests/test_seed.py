@@ -44,7 +44,7 @@ def test_seed_schema_and_domains():
     assert df["IndicadorID"].is_unique and df["CodigoSGS"].is_unique
     assert set(df["Periodicity"]) <= {"Daily", "Monthly"}
     assert set(df["AggregationType"]) <= {"Last", "Average", "Sum"}
-    assert set(df["ChangeType"]) <= {"Rate", "Stock", "Flow"}
+    assert set(df["ChangeType"]) <= {"Rate", "Level", "Stock", "Flow"}
     assert set(df["Category"]) <= {"Monetary", "Inflation", "Credit", "Banking", "FX", "External"}
     assert df["VerifiedOn"].notna().all()
 
@@ -72,12 +72,22 @@ def test_dates_are_iso_and_plausible():
     assert (verified == pd.Timestamp("2026-11-12")).all()
 
 
-def test_rates_and_stocks_are_consistent():
+def test_change_types_are_consistent_with_units():
     df = _seed()
     rates = df[df["ChangeType"] == "Rate"]
-    assert rates["Unit"].str.contains("%", regex=False).all()
+    assert (rates["Unit"] == "Var. % mensal").all()
+    levels = df[df["ChangeType"] == "Level"]
+    assert levels["Unit"].str.contains("%", regex=False).all()
+    assert not (levels["Unit"] == "Var. % mensal").any()
     stocks = df[df["ChangeType"] == "Stock"]
     assert not stocks["Unit"].str.contains("%", regex=False).any()
+
+
+def test_change_type_by_code():
+    ct = _seed().set_index("CodigoSGS")["ChangeType"]
+    assert {c for c, t in ct.items() if t == "Rate"} == {433, 189}
+    assert {c for c, t in ct.items() if t == "Level"} == {432, 1178, 4189, 4389, 13522, 21082, 20714}
+    assert {c for c, t in ct.items() if t == "Stock"} == {20539, 27790, 1835, 27805, 3546, 1}
 
 
 def test_units_follow_official_sgs_metadata():

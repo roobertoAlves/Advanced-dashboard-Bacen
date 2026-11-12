@@ -140,6 +140,28 @@ def test_cumulative_12m_rejects_unknown_type():
         cumulative_12m(monthly([1.0] * 12), "Other")
 
 
+def test_cumulative_12m_rate_negative_months_compound():
+    s = monthly([-0.5] * 12)
+    assert round(cumulative_12m(s, "Rate").iloc[-1], 4) == -5.8377
+    assert round(ytd(monthly([-0.5] * 12, start="2024-01"), "Rate").iloc[-1], 4) == -5.8377
+
+
+def test_level_cumulative_and_ytd_are_not_applicable():
+    s = monthly([10.5, 10.75, 11.0] * 9, start="2022-01")
+    c12, y = cumulative_12m(s, "Level"), ytd(s, "Level")
+    assert c12.isna().all() and y.isna().all()
+    assert c12.dtype == "float64" and c12.index.equals(s.index)
+    assert y.dtype == "float64" and y.index.equals(s.index)
+
+
+def test_expected_values_level_reads_change_in_points():
+    s = monthly([10.5] * 12 + [11.25], start="2024-01")
+    row = expected_values(s, "Level", ["last"]).iloc[0]
+    assert row["abs_change_1"] == pytest.approx(0.75)
+    assert row["pct_change_1"] == pytest.approx((11.25 / 10.5 - 1) * 100)
+    assert math.isnan(row["cumulative_12m"]) and math.isnan(row["ytd"])
+
+
 def test_ytd_rate_compounds_within_year_and_resets():
     s = monthly([1.0, 1.0, 2.0], start="2023-12")
     r = ytd(s, "Rate")
