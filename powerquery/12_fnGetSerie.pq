@@ -6,8 +6,9 @@
 //           - API e snapshot falham    -> erro nomeando a serie.
 //           Mesmas regras de validation/build_snapshot.py: inicio efetivo =
 //           max(pDataInicio, SeriesStart); diaria = Periodicity "Daily".
-// Entradas: indicadorID (DimIndicador[IndicadorID]); consultas DimIndicador,
-//           qDataFimPadrao; parametros pDataInicio, pDataFim, pUsarFallbackCSV;
+// Entradas: indicadorID (DimIndicador[IndicadorID]); funcao
+//           fnLerSeedIndicador (a consulta DimIndicador nao e referenciada,
+//           para evitar Formula.Firewall); consulta qDataFimPadrao; parametros pDataInicio, pDataFim, pUsarFallbackCSV;
 //           funcoes fnGetSGS e fnGetSnapshot.
 // Saidas  : tabela Data (date), Valor (number), IndicadorID (Int64),
 //           Origem (text: "API" ou "Snapshot"), limitada a [inicio, fim].
@@ -16,11 +17,12 @@
 // =============================================================================
 (indicadorID as number) as table =>
 let
-    Linha = Table.SelectRows(DimIndicador, each [IndicadorID] = indicadorID){0},
+    Linha = Table.SelectRows(fnLerSeedIndicador(), each [IndicadorID] = indicadorID){0},
     Codigo = Linha[CodigoSGS],
     Diaria = Linha[Periodicity] = "Daily",
     DataInicio = List.Max({pDataInicio, Linha[SeriesStart]}),
-    DataFim = if pDataFim = null then qDataFimPadrao else pDataFim,
+    // pDataFim vazio (null; "" por seguranca) -> data de hoje.
+    DataFim = if pDataFim = null or pDataFim = "" then qDataFimPadrao else pDataFim,
 
     // "try" e avaliacao preguicosa: a API so e chamada quando necessaria e o
     // snapshot so e lido quando a API falha (ou no modo fallback).

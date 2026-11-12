@@ -1,5 +1,6 @@
 """Testes estaticos dos arquivos Power Query (M) em powerquery/."""
 
+import csv
 import re
 from pathlib import Path
 
@@ -13,6 +14,7 @@ PQ_FILES = [
     "10_fnGetSGS.pq",
     "11_fnGetSnapshot.pq",
     "12_fnGetSerie.pq",
+    "13_fnLerSeedIndicador.pq",
     "20_DimIndicador.pq",
     "21_DimFonte.pq",
     "30_stg_template.pq",
@@ -27,18 +29,27 @@ PARAMETERS = [
     "pCaminhoSnapshot",
     "pCaminhoSeed",
 ]
-# Codigos SGS da semente (o codigo 1 fica de fora: um digito gera falsos positivos).
-SGS_CODE_LITERAL = re.compile(
-    r"\b(432|1178|4189|4389|433|13522|189|20539|21082|20714|27790|1835|27805|3546)\b"
-)
+SEED_PATH = PQ_DIR / "seed/dim_indicador.csv"
+
+
+def _sgs_code_literal() -> re.Pattern:
+    """Regex com os codigos SGS da semente (codigos de um digito ficam de fora:
+    geram falsos positivos em datas e indices)."""
+    with SEED_PATH.open(encoding="utf-8", newline="") as handle:
+        codes = sorted({row["CodigoSGS"] for row in csv.DictReader(handle)}, key=int)
+    codes = [code for code in codes if len(code) > 1]
+    return re.compile(r"\b(" + "|".join(codes) + r")\b")
+
+
+SGS_CODE_LITERAL = _sgs_code_literal()
 
 
 def _read(name: str) -> str:
     return (PQ_DIR / name).read_text(encoding="utf-8")
 
 
-def _all_pq() -> str:
-    return "\n".join(_read(name) for name in PQ_FILES)
+def _all_pq_except_parameters() -> str:
+    return "\n".join(_read(name) for name in PQ_FILES if name != "00_parameters.pq")
 
 
 @pytest.mark.parametrize("name", PQ_FILES + ["README.md"])
@@ -48,7 +59,8 @@ def test_file_exists(name):
 
 @pytest.mark.parametrize("param", PARAMETERS)
 def test_parameter_referenced(param):
-    assert re.search(rf"\b{param}\b", _all_pq())
+    # Usado em ao menos uma funcao/consulta (a declaracao nao conta).
+    assert re.search(rf"\b{param}\b", _all_pq_except_parameters())
 
 
 def test_parameters_declared_as_power_bi_parameters():
@@ -64,6 +76,7 @@ def test_parameters_declared_as_power_bi_parameters():
         ("10_fnGetSGS.pq", "(codigo as number, inicio as date, fim as date, diaria as logical) as table"),
         ("11_fnGetSnapshot.pq", "(codigo as number) as table"),
         ("12_fnGetSerie.pq", "(indicadorID as number) as table"),
+        ("13_fnLerSeedIndicador.pq", "() as table"),
     ],
 )
 def test_function_signatures(name, signature):
@@ -100,9 +113,35 @@ def test_fn_get_serie_error_message_names_series():
     assert "pUsarFallbackCSV" in text
 
 
+def test_sgs_code_regex_built_from_seed():
+    assert SGS_CODE_LITERAL.search("serie 432") and SGS_CODE_LITERAL.search("27805")
+    assert not SGS_CODE_LITERAL.search("fnGetSerie(1)")
+
+
+def test_p_data_fim_ships_empty():
+    text = _read("00_parameters.pq")
+    block = text.split("// ---- pDataFim ----")[1].split("// ----")[0]
+    assert re.search(r"^null meta \[IsParameterQuery=true, Type=\"Date\", IsParameterQueryRequired=false\]", block, re.M)
+    assert "qDataFimPadrao" in _read("12_fnGetSerie.pq")
+
+
+def test_dim_indicador_lookup_avoids_query_reference():
+    # Evita Formula.Firewall: a semente e lida pela funcao, nao pela consulta DimIndicador.
+    seed_fn = _read("13_fnLerSeedIndicador.pq")
+    assert 'pCaminhoSeed & "\\dim_indicador.csv"' in seed_fn
+    assert "fnLerSeedIndicador()" in _read("20_DimIndicador.pq")
+    for name in ("12_fnGetSerie.pq", "40_FatoIndicadores.pq"):
+        code = re.sub(r"//[^\n]*", "", _read(name))
+        assert "fnLerSeedIndicador()" in code
+        assert not re.search(r"\bDimIndicador\b", code), name
+
+
 def test_dims_read_seed_via_parameter():
-    assert 'pCaminhoSeed & "\\dim_indicador.csv"' in _read("20_DimIndicador.pq")
     assert 'pCaminhoSeed & "\\dim_fonte.csv"' in _read("21_DimFonte.pq")
+
+
+def test_fn_get_sgs_guards_empty_range():
+    assert re.search(r"if inicio > fim then\s*\{\}", _read("10_fnGetSGS.pq"))
 
 
 @pytest.mark.parametrize("name", PQ_FILES)

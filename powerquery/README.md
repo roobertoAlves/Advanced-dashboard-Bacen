@@ -18,6 +18,7 @@ contem codigo literal (verificado por `validation/tests/test_powerquery_files.py
 | `10_fnGetSGS.pq` | `fnGetSGS` | Funcao | Nao |
 | `11_fnGetSnapshot.pq` | `fnGetSnapshot` | Funcao | Nao |
 | `12_fnGetSerie.pq` | `fnGetSerie` | Funcao | Nao |
+| `13_fnLerSeedIndicador.pq` | `fnLerSeedIndicador` | Funcao | Nao |
 | `20_DimIndicador.pq` | `DimIndicador` | Consulta | Sim |
 | `21_DimFonte.pq` | `DimFonte` | Consulta | Sim |
 | `30_stg_template.pq` | `stg_<Nome>` (opcional) | Consulta | Nao |
@@ -36,7 +37,8 @@ podem ser colados junto.
    cole apenas a expressao do bloco e renomeie (ex.: `pBaseUrl`). A anotacao
    `meta [IsParameterQuery=true, ...]` faz o Power BI reconhece-la como
    parametro. `qDataFimPadrao` e uma consulta comum (data de hoje).
-2. **Funcoes**, nesta ordem: `fnGetSGS`, `fnGetSnapshot`, `fnGetSerie`.
+2. **Funcoes**, nesta ordem: `fnGetSGS`, `fnGetSnapshot`, `fnLerSeedIndicador`,
+   `fnGetSerie`.
 3. **Dimensoes**: `DimIndicador`, `DimFonte`.
 4. **Fato**: `FatoIndicadores`.
 5. **Log**: `LogIngestao`.
@@ -60,8 +62,18 @@ Em **Pagina Inicial > Gerenciar parametros**:
   (gerada por `python -m validation.build_snapshot --start 2000-01-01 --out data/snapshot`).
 - `pDataInicio`: inicio da carga (padrao 01/01/2000). Por serie o inicio
   efetivo e o maior entre `pDataInicio` e `SeriesStart`.
-- `pDataFim`: deve ser a data atual. Deixe vazio para usar `qDataFimPadrao`
-  (hoje) ou informe uma data fixa para reproduzir um corte.
+- `pDataFim`: deve ser a data atual. O arquivo distribui o parametro vazio
+  (`null`, nao obrigatorio): deixe **Valor atual** em branco em Gerenciar
+  parametros e `fnGetSerie` usa `qDataFimPadrao` (hoje, a cada atualizacao).
+  Informe uma data apenas para reproduzir um corte fixo. A verificacao manual
+  (Step 4) deve confirmar que o parametro vazio chega como `null` (ou `""`,
+  tambem tratado) e que a ultima data carregada e a de hoje ou anterior.
+
+## Credenciais
+
+Na primeira atualizacao o Power BI pede credenciais para
+`https://api.bcb.gov.br/`: escolha **Anonimo** (a API SGS e aberta). As pastas
+locais usam **Windows** (padrao).
 
 ## Testar o fallback
 
@@ -73,20 +85,47 @@ Em **Pagina Inicial > Gerenciar parametros**:
    `Serie <codigo>: API indisponivel e snapshot ausente` (ou, com
    `pUsarFallbackCSV = true`, `Serie <codigo>: snapshot ausente`).
 
-## Niveis de privacidade e atualizacao agendada
+## Niveis de privacidade e Formula.Firewall
 
-As consultas combinam uma fonte Web (API SGS) com fontes de arquivo (seed e
-snapshot). Para evitar erros `Formula.Firewall`:
+O Power BI isola em "particoes" cada consulta que e referenciada por outra, e
+uma particao que referencia outra consulta nao pode acessar diretamente uma
+fonte de dados (erro `Formula.Firewall: ... faz referencia a outras consultas
+ou etapas, portanto nao pode acessar diretamente uma fonte de dados`). Funcoes,
+ao contrario, sao incorporadas na consulta que as chama. Por isso
+`FatoIndicadores` e `fnGetSerie` nao referenciam a consulta `DimIndicador`:
+ambas leem o catalogo chamando `fnLerSeedIndicador()`, a mesma funcao usada
+pela consulta `DimIndicador`, e assim a definicao do catalogo continua unica.
+As consultas `stg_*` e `FatoIndicadores` acessam o arquivo-semente, o snapshot
+e a API dentro de uma unica particao.
 
-- Em **Arquivo > Opcoes e configuracoes > Configuracoes da fonte de dados**,
-  defina a fonte `https://api.bcb.gov.br/` como **Publico** (ou
-  **Organizacional**) e as pastas locais de seed e snapshot como
-  **Organizacional**.
-- Se o erro persistir ("A consulta faz referencia a outras consultas ou
-  etapas..."), use **Opcoes > Arquivo atual > Privacidade > Ignorar os niveis
-  de privacidade** neste arquivo de portfolio (dados publicos).
+Mesmo assim, combinar fontes com niveis de privacidade diferentes continua
+bloqueado. Configure **todas** as fontes no mesmo nivel, **Publico**, em
+**Arquivo > Opcoes e configuracoes > Configuracoes da fonte de dados >
+Editar permissoes**: `https://api.bcb.gov.br/` e as pastas de seed e snapshot.
+
+Se o erro `Formula.Firewall` ainda aparecer, o passo necessario e **Arquivo >
+Opcoes e configuracoes > Opcoes > Arquivo atual > Privacidade > Ignorar os
+niveis de privacidade**. Isso se justifica neste projeto: todos os dados sao
+publicos (API aberta do BCB e CSVs derivados dela) e o arquivo e um portfolio
+atualizado no Power BI Desktop.
+
+## Atualizacao no servico e URL da API
+
 - `fnGetSGS` chama `Web.Contents(pBaseUrl, [RelativePath = ..., Query = ...])`
   com a URL base estatica no primeiro argumento e a parte dinamica em
   `RelativePath`/`Query`. Mantenha esse formato: com a URL montada por
   concatenacao, o servico do Power BI nao consegue validar a fonte e a
   atualizacao agendada falha ("fonte de dados dinamica").
+- No servico do Power BI, as fontes de arquivo locais (seed e snapshot)
+  exigem um gateway de dados local.
+- O registro `Query` codifica a URL: a barra de `dd/MM/yyyy` vai como `%2F`
+  (`dataInicial=01%2F01%2F2000`). A verificacao manual (Step 4) deve confirmar
+  que a API aceita esse formato. Se nao aceitar, a alternativa e montar os
+  parametros dentro de `RelativePath`, mantendo `pBaseUrl` estatico como
+  primeiro argumento (ex.: `RelativePath = "bcdata.sgs." & Text.From(codigo) &
+  "/dados?formato=json&dataInicial=" & DataInicial & "&dataFinal=" & DataFinal`).
+- Janela sem dados: o SGS pode responder `[]` ou um erro HTTP (ex.: 404) quando
+  nao ha observacoes no intervalo. `validation/sgs_client.py` trata `[]` como
+  serie vazia e qualquer 4xx como erro; `fnGetSGS` faz o mesmo (4xx vira erro,
+  e `fnGetSerie` cai para o snapshot). O Step 4 deve conferir a resposta com
+  uma janela anterior ao inicio de uma serie.

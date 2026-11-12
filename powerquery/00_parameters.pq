@@ -25,12 +25,13 @@
 
 // ---- pDataFim ----
 // Data final da carga. Deve ser a data atual. Um parametro nao aceita
-// expressao (Date.From(DateTime.LocalNow()) nao e um literal valido), por isso:
-//   - deixe o parametro vazio (nao obrigatorio) e fnGetSerie usa qDataFimPadrao; ou
-//   - informe uma data fixa para reproduzir um corte (ex.: o fim do snapshot).
+// expressao (Date.From(DateTime.LocalNow()) nao e um literal valido), por isso
+// o parametro e distribuido VAZIO (null, nao obrigatorio):
+//   - vazio: fnGetSerie usa qDataFimPadrao (hoje, a cada atualizacao);
+//   - data fixa: reproduz um corte (ex.: o fim do snapshot).
 // Linhas com Data > fim sao descartadas (a API pode devolver datas posteriores
 // e o mes corrente parcial).
-#date(2026, 11, 12) meta [IsParameterQuery=true, Type="Date", IsParameterQueryRequired=false]
+null meta [IsParameterQuery=true, Type="Date", IsParameterQueryRequired=false]
 
 // ---- pUsarFallbackCSV ----
 // true: le somente os CSVs do snapshot (modo offline, sem chamar a API).

@@ -32,9 +32,11 @@ let
     FimJanela = (d as date) as date =>
         List.Min({Date.AddDays(ProximoInicio(d), -1), fim}),
 
-    // Lista de pares {inicioJanela, fimJanela}.
+    // Lista de pares {inicioJanela, fimJanela}; vazia quando inicio > fim.
     Janelas =
-        if diaria then
+        if inicio > fim then
+            {}
+        else if diaria then
             List.Generate(
                 () => [Inicio = inicio, Fim = FimJanela(inicio)],
                 each [Inicio] <= fim,
