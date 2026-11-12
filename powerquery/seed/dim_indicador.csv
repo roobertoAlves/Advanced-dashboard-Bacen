@@ -2,10 +2,10 @@ IndicadorID,CodigoSGS,Name,NomePT,Category,Unit,Periodicity,AggregationType,Chan
 1,432,Selic Target Rate,Meta Selic,Monetary,% a.a.,Daily,Last,Rate,1999-03-05,Taxa de juros que representa a meta para a taxa Selic definida pelo Copom.,1,2026-11-12
 2,1178,Effective Selic Rate,Selic efetiva anualizada base 252,Monetary,% a.a.,Daily,Last,Rate,1986-06-04,Taxa media ajustada das operacoes compromissadas de um dia util lastreadas em titulos publicos federais no Selic.,1,2026-11-12
 3,4189,Selic Monthly Accumulated Annualized,Selic acumulada no mes anualizada base 252,Monetary,% a.a.,Monthly,Last,Rate,1986-08-01,Taxa Selic acumulada no mes e expressa em base anual de 252 dias uteis.,1,2026-11-12
-4,4389,CDI Rate Annualized,CDI anualizado base 252,Monetary,% a.a.,Daily,Last,Rate,1986-03-06,Taxa diaria do CDI expressa em base anual de 252 dias uteis (nome a confirmar).,1,2026-11-12
-5,433,IPCA Monthly Change,IPCA variacao mensal,Inflation,% a.m.,Monthly,Last,Rate,1980-01-01,Variacao mensal do Indice Nacional de Precos ao Consumidor Amplo calculado pelo IBGE (nome a confirmar).,2,2026-11-12
-6,13522,IPCA 12-Month Change,IPCA acumulado em 12 meses,Inflation,%,Monthly,Last,Rate,1980-12-01,Variacao acumulada em 12 meses do IPCA calculado pelo IBGE (nome a confirmar).,2,2026-11-12
-7,189,IGP-M Monthly Change,IGP-M variacao mensal,Inflation,% a.m.,Monthly,Last,Rate,1989-06-01,Variacao mensal do Indice Geral de Precos do Mercado calculado pela FGV (nome a confirmar).,3,2026-11-12
+4,4389,CDI Rate Annualized,CDI anualizado base 252,Monetary,% a.a.,Daily,Last,Rate,1986-03-06,Taxa diaria do CDI expressa em base anual de 252 dias uteis.,1,2026-11-12
+5,433,IPCA Monthly Change,IPCA variacao mensal,Inflation,% a.m.,Monthly,Last,Rate,1980-01-01,Variacao mensal do Indice Nacional de Precos ao Consumidor Amplo calculado pelo IBGE.,2,2026-11-12
+6,13522,IPCA 12-Month Change,IPCA acumulado em 12 meses,Inflation,%,Monthly,Last,Rate,1980-12-01,Variacao acumulada em 12 meses do IPCA calculado pelo IBGE.,2,2026-11-12
+7,189,IGP-M Monthly Change,IGP-M variacao mensal,Inflation,% a.m.,Monthly,Last,Rate,1989-06-01,Variacao mensal do Indice Geral de Precos do Mercado calculado pela FGV.,3,2026-11-12
 8,20539,Total Credit Outstanding,Saldo da carteira de credito total,Credit,R$ milhoes,Monthly,Last,Stock,1988-06-01,Saldo em final de periodo das operacoes de credito do Sistema Financeiro Nacional incluindo recursos livres e direcionados.,1,2026-11-12
 9,21082,Total Credit Delinquency,Inadimplencia da carteira de credito total,Credit,%,Monthly,Last,Rate,2011-03-01,Percentual da carteira de credito do Sistema Financeiro Nacional com pelo menos uma parcela em atraso superior a 90 dias.,1,2026-11-12
 10,20714,Average Lending Rate Total,Taxa media de juros das operacoes de credito total,Credit,% a.a.,Monthly,Last,Rate,2011-03-01,Taxa media de juros das novas operacoes de credito contratadas no mes ponderada pelo valor das concessoes.,1,2026-11-12
@@ -13,4 +13,4 @@ IndicadorID,CodigoSGS,Name,NomePT,Category,Unit,Periodicity,AggregationType,Chan
 12,1835,Savings Deposits,Depositos de poupanca,Banking,R$ mil,Monthly,Last,Stock,1988-08-01,Saldo em final de periodo dos depositos de poupanca que compoem o agregado M2.,1,2026-11-12
 13,27805,Time Deposits,Depositos a prazo,Banking,R$ mil,Monthly,Last,Stock,2001-12-01,Saldo em final de periodo dos depositos a prazo na serie nova de meios de pagamento amplos.,1,2026-11-12
 14,1,USD/BRL PTAX Sell Rate,Taxa de cambio PTAX venda,FX,R$/US$,Daily,Last,Stock,1984-11-28,Taxa de cambio livre do dolar americano para venda apurada pela transacao PTAX800.,1,2026-11-12
-15,3546,International Reserves Monthly,Reservas internacionais mensal,External,US$ milhoes,Monthly,Last,Stock,1971-01-01,Estoque de reservas internacionais do Brasil em final de mes (nome a confirmar).,1,2026-11-12
+15,3546,International Reserves Monthly,Reservas internacionais mensal,External,US$ milhoes,Monthly,Last,Stock,1971-01-01,Estoque de reservas internacionais do Brasil em final de mes.,1,2026-11-12

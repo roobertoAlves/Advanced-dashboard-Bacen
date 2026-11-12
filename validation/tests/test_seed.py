@@ -25,8 +25,9 @@ EXPECTED_COLUMNS = [
 ]
 EXPECTED_FONTE_COLUMNS = ["FonteID", "Institution", "System", "URL", "License"]
 
-# Codigos verificados por chamada real a API em 2026-11-12 (docs/fontes-de-dados.md).
+# Detector de mudancas na semente, nao prova de verificacao (a evidencia esta em docs/fontes-de-dados.md).
 VERIFIED_CODES = {432, 1178, 4189, 4389, 433, 13522, 189, 20539, 21082, 20714, 27790, 1835, 27805, 1, 3546}
+DAILY_CODES = {432, 1178, 4389, 1}
 
 
 def _seed():
@@ -94,6 +95,24 @@ def test_fonte_schema_and_foreign_key():
     assert list(fonte.columns) == EXPECTED_FONTE_COLUMNS
     assert fonte["FonteID"].is_unique
     assert set(_seed()["FonteID"]) <= set(fonte["FonteID"])
+    institution = fonte.set_index("FonteID")["Institution"]
+    assert "Banco Central" in institution.loc[1]
+    assert "IBGE" in institution.loc[2]
+    assert "FGV" in institution.loc[3]
+
+
+def test_periodicity_by_code():
+    df = _seed()
+    daily = df[df["CodigoSGS"].isin(DAILY_CODES)]
+    monthly = df[~df["CodigoSGS"].isin(DAILY_CODES)]
+    assert set(daily["CodigoSGS"]) == DAILY_CODES
+    assert (daily["Periodicity"] == "Daily").all()
+    assert (monthly["Periodicity"] == "Monthly").all()
+
+
+def test_description_has_no_review_flags():
+    df = _seed()
+    assert not df["Description"].str.contains("confirmar", case=False).any()
 
 
 def test_inflation_sources_are_ibge_and_fgv():
