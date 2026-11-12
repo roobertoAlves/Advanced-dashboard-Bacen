@@ -8,7 +8,8 @@ import pandas as pd
 
 from validation.recompute import load_series
 
-STALE_DAYS = {"Monthly": 45, "Daily": 7}
+STALE_DAYS_DAILY = 7
+STALE_MONTHS_MONTHLY = 2
 
 
 def missing_periods(df: pd.DataFrame, periodicity: str) -> list[str]:
@@ -36,11 +37,22 @@ def duplicates(df: pd.DataFrame) -> int:
 
 
 def staleness(last_date, periodicity: str, today: date) -> tuple[int, bool]:
-    """Days since the last observation and whether it exceeds the threshold."""
+    """Days since the last observation and whether the series is stale.
+
+    Daily: stale when more than 7 calendar days old. Monthly: stale when the
+    last observation's month is more than 2 calendar months behind today's
+    month (SGS dates monthly data on day 1 and publishes with a lag). The day
+    count is always returned for information.
+    """
     if isinstance(last_date, datetime):  # includes pd.Timestamp
         last_date = last_date.date()
     days = (today - last_date).days
-    return days, days > STALE_DAYS[periodicity]
+    if periodicity == "Monthly":
+        months = (today.year * 12 + today.month) - (last_date.year * 12 + last_date.month)
+        return days, months > STALE_MONTHS_MONTHLY
+    if periodicity == "Daily":
+        return days, days > STALE_DAYS_DAILY
+    raise ValueError(f"unknown periodicity: {periodicity!r}")
 
 
 def _load(snapshot_dir: Path, code) -> pd.DataFrame | None:

@@ -1,6 +1,7 @@
 from datetime import date, datetime
 
 import pandas as pd
+import pytest
 
 from validation.quality import (
     duplicates,
@@ -54,10 +55,22 @@ def test_duplicates_counted():
     assert duplicates(frame(["2024-01-01"])) == 0
 
 
-def test_staleness_monthly():
-    today = date(2024, 6, 30)
-    assert staleness(date(2024, 5, 21), "Monthly", today) == (40, False)
-    assert staleness(date(2024, 5, 11), "Monthly", today) == (50, True)
+def test_staleness_monthly_uses_calendar_months():
+    today = date(2026, 11, 12)
+    assert staleness(date(2026, 9, 1), "Monthly", today) == (72, False)
+    assert staleness(date(2026, 8, 1), "Monthly", today) == (103, True)
+    assert staleness(date(2026, 11, 1), "Monthly", today) == (11, False)
+
+
+def test_staleness_monthly_across_year_boundary():
+    today = date(2027, 1, 5)
+    assert staleness(date(2026, 11, 1), "Monthly", today)[1] is False
+    assert staleness(date(2026, 10, 1), "Monthly", today)[1] is True
+
+
+def test_staleness_unknown_periodicity_raises():
+    with pytest.raises(ValueError):
+        staleness(date(2024, 1, 1), "Weekly", date(2024, 2, 1))
 
 
 def test_staleness_daily():
