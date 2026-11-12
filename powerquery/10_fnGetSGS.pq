@@ -9,11 +9,18 @@
 //           - data em dd/MM/yyyy (cultura pt-BR); valor com ponto decimal
 //             (en-US); valor "" ou "-" vira nulo e a linha e descartada;
 //           - datas posteriores a "fim" sao descartadas;
-//           - datas duplicadas (fronteira de janelas) mantem a ULTIMA ocorrencia.
+//           - datas duplicadas (fronteira de janelas) mantem a ULTIMA ocorrencia;
+//           - HTTP 404 = janela sem dados: a janela contribui com zero linhas e
+//             as demais continuam. Corpo observado em 2026-11-12:
+//             {"erro":{"statusCode":404,"detail":"br.gov.bcb.pec.sgs.comum.
+//             excecoes.SGSNegocioException: Value(s) not found"}}
+//             Consequencia: um codigo SGS errado carrega 0 linhas em vez de
+//             falhar; a pagina de Qualidade de Dados mostra Linhas = 0.
 // Entradas: codigo (codigo SGS), inicio, fim, diaria (true = Periodicity Daily);
 //           parametro pBaseUrl.
 // Saidas  : tabela Data (date), Valor (number), Origem (text = "API"),
-//           ordenada por Data. HTTP >= 400 gera erro "SGSHttpError" com a URL.
+//           ordenada por Data. HTTP >= 400 (exceto 404) gera erro
+//           "SGSHttpError" com a URL.
 // Criado no Power BI Desktop como: Funcao (consulta nula colada no Editor
 //           avancado; desabilitar o carregamento)
 // =============================================================================
@@ -61,8 +68,11 @@ let
                 ]
             ),
             Status = Value.Metadata(Resposta)[Response.Status],
+            // 404 "Value(s) not found" = janela sem dados (lista vazia).
             Json =
-                if Status >= 400 then
+                if Status = 404 then
+                    {}
+                else if Status >= 400 then
                     error Error.Record(
                         "SGSHttpError",
                         "Serie " & Text.From(codigo) & ": HTTP " & Text.From(Status),
@@ -70,7 +80,12 @@ let
                     )
                 else
                     Json.Document(Resposta),
-            Bruta = Table.FromRecords(Json, {"data", "valor"}, MissingField.UseNull),
+            // Lista vazia (404 ou []) vira tabela vazia com as colunas esperadas.
+            Bruta =
+                if List.IsEmpty(Json) then
+                    #table({"data", "valor"}, {})
+                else
+                    Table.FromRecords(Json, {"data", "valor"}, MissingField.UseNull),
             Convertida = Table.TransformColumns(
                 Bruta,
                 {

@@ -157,3 +157,10 @@ def test_let_in_balanced(name):
     assert lets == ins
     for open_, close in ("()", "[]", "{}"):
         assert code.count(open_) == code.count(close), f"{name}: {open_}{close}"
+
+
+def test_fn_get_sgs_treats_404_as_empty_window():
+    # O SGS responde 404 "Value(s) not found" para janela sem dados.
+    code = re.sub(r"//[^\n]*", "", _read("10_fnGetSGS.pq"))
+    assert re.search(r"if Status = 404 then\s*\{\}", code)
+    assert "Status >= 400" in code

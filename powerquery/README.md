@@ -119,13 +119,16 @@ atualizado no Power BI Desktop.
 - No servico do Power BI, as fontes de arquivo locais (seed e snapshot)
   exigem um gateway de dados local.
 - O registro `Query` codifica a URL: a barra de `dd/MM/yyyy` vai como `%2F`
-  (`dataInicial=01%2F01%2F2000`). A verificacao manual (Step 4) deve confirmar
-  que a API aceita esse formato. Se nao aceitar, a alternativa e montar os
-  parametros dentro de `RelativePath`, mantendo `pBaseUrl` estatico como
-  primeiro argumento (ex.: `RelativePath = "bcdata.sgs." & Text.From(codigo) &
-  "/dados?formato=json&dataInicial=" & DataInicial & "&dataFinal=" & DataFinal`).
-- Janela sem dados: o SGS pode responder `[]` ou um erro HTTP (ex.: 404) quando
-  nao ha observacoes no intervalo. `validation/sgs_client.py` trata `[]` como
-  serie vazia e qualquer 4xx como erro; `fnGetSGS` faz o mesmo (4xx vira erro,
-  e `fnGetSerie` cai para o snapshot). O Step 4 deve conferir a resposta com
-  uma janela anterior ao inicio de uma serie.
+  (`dataInicial=01%2F01%2F2025&dataFinal=05%2F01%2F2025`). Confirmado em
+  2026-11-12: a API responde 200 com dados nesse formato; nenhuma alternativa
+  e necessaria.
+- Janela sem dados: o SGS responde **HTTP 404** com o corpo
+  `{"erro":{"statusCode":404,"detail":"br.gov.bcb.pec.sgs.comum.excecoes.SGSNegocioException: Value(s) not found"}}`
+  (verificado em 2026-11-12, por exemplo com a serie da meta Selic em 1990 e
+  a da inadimplencia em 2005). `fnGetSGS` trata 404 como janela vazia: ela
+  contribui com zero linhas e as demais janelas continuam. Qualquer outro
+  status >= 400 continua sendo erro (`SGSHttpError`), e `fnGetSerie` cai para o
+  snapshot.
+- Consequencia do 404 como janela vazia: um codigo SGS errado na semente
+  carrega **0 linhas** em vez de falhar a atualizacao. A pagina de Qualidade de
+  Dados mostra isso como Linhas = 0 para o indicador (ver `LogIngestao`).
