@@ -1,0 +1,107 @@
+import json
+import subprocess
+import sys
+from datetime import date
+
+import pandas as pd
+import pytest
+
+from validation import report
+from validation.report import render_report
+
+SECTIONS = [
+    "## Resumo do snapshot",
+    "## Qualidade por serie",
+    "## Valores esperados",
+    "## Correlacoes mensais",
+    "## Limitacoes",
+]
+
+
+@pytest.fixture
+def snap(tmp_path):
+    months = pd.period_range("2023-01", "2024-12", freq="M")
+    rate, stock, series = [], [], {}
+    for i, p in enumerate(months):
+        d = p.start_time.strftime("%Y-%m-%d")
+        if str(p) == "2024-07":  # gap in the stock series
+            stock.append(None)
+        else:
+            stock.append((d, 100.0 + i))
+        rate.append((d, 1.0))
+    stock = [x for x in stock if x]
+    for code, rows in ((433, rate), (13522, stock)):
+        df = pd.DataFrame(rows, columns=["Data", "Valor"])
+        df.to_csv(tmp_path / f"sgs_{code}.csv", index=False, lineterminator="\n")
+        series[str(code)] = {"rows": len(df), "dropped_rows": 0,
+                             "first_date": df.Data.iloc[0], "last_date": df.Data.iloc[-1]}
+    (tmp_path / "manifest.json").write_text(json.dumps({
+        "generated_at": "2025-01-05T10:00:00Z", "start": "2023-01-01",
+        "end": "2024-12-31", "series": series}), encoding="utf-8")
+    return tmp_path
+
+
+@pytest.fixture
+def seed():
+    return pd.DataFrame({
+        "CodigoSGS": [433, 13522], "Name": ["IPCA monthly", "Stock proxy"],
+        "NomePT": ["IPCA", "Estoque"], "Category": ["Prices", "Credit"],
+        "Unit": ["%", "R$"], "Periodicity": ["Monthly", "Monthly"],
+        "AggregationType": ["Last", "Last"], "ChangeType": ["Rate", "Stock"],
+    })
+
+
+def test_five_sections_in_order(snap, seed):
+    md = render_report(seed, snap, ["2024-12-31", "last"], date(2025, 1, 10))
+    h2 = [ln for ln in md.splitlines() if ln.startswith("## ")]
+    assert h2 == SECTIONS
+    assert md.startswith("# Relatorio de validacao - BACEN Financial Intelligence")
+    assert "Gerado em: 2025-01-10" in md
+    assert "Snapshot gerado em: 2025-01-05T10:00:00Z" in md
+
+
+def test_quality_one_row_per_series_and_gap_line(snap, seed):
+    md = render_report(seed, snap, ["last"], date(2025, 1, 10))
+    q = md.split("## Qualidade por serie")[1].split("## Valores esperados")[0]
+    rows = [ln for ln in q.splitlines() if ln.startswith("| 433 ") or ln.startswith("| 13522 ")]
+    assert len(rows) == 2
+    assert "- 13522: 1 periodos ausentes: 2024-07" in q
+
+
+def test_expected_values_cumulative(snap, seed):
+    md = render_report(seed, snap, ["2024-12-31"], date(2025, 1, 10))
+    assert "### 433 - IPCA monthly (%, Rate)" in md
+    assert "12.6825" in md
+    assert "n/d" in md
+
+
+def test_correlations_and_skipped_pairs(snap, seed):
+    md = render_report(seed, snap, ["last"], date(2025, 1, 10),
+                       pairs=[(433, 13522), (432, 13522)])
+    c = md.split("## Correlacoes mensais")[1].split("## Limitacoes")[0]
+    assert "433 x 13522" in c
+    assert "432 x 13522" in c and "n/d" in c
+    assert "432" in c.split("Pares ignorados")[1]
+
+
+def test_missing_manifest(snap, seed):
+    (snap / "manifest.json").unlink()
+    md = render_report(seed, snap, ["last"], date(2025, 1, 10))
+    assert "manifest.json" in md.split("## Qualidade")[0]
+
+
+def test_cli_writes_utf8_lf(snap, tmp_path, seed):
+    seed_path = tmp_path / "seed.csv"
+    seed.to_csv(seed_path, index=False)
+    out = tmp_path / "sub" / "r.md"
+    res = subprocess.run(
+        [sys.executable, "-m", "validation.report", "--snapshot", str(snap),
+         "--out", str(out), "--ref", "2024-12-31", "--ref", "last",
+         "--seed", str(seed_path), "--today", "2025-01-10"],
+        capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+    assert str(out) in res.stdout
+    raw = out.read_bytes()
+    assert b"\r" not in raw
+    raw.decode("utf-8")
+    assert report.CORRELATION_PAIRS[0] == (432, 13522)
