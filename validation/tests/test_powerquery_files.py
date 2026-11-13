@@ -94,9 +94,17 @@ def test_file_is_ascii(name):
     (PQ_DIR / name).read_bytes().decode("ascii")
 
 
-@pytest.mark.parametrize("name", PQ_FILES)
-def test_header_declares_creation_type(name):
-    assert "Criado no Power BI Desktop como:" in _read(name)
+GENERATED_FILES = [name for name in PQ_FILES if name != "30_stg_template.pq"]
+
+
+@pytest.mark.parametrize("name", GENERATED_FILES)
+def test_header_declares_generated_from_tmdl(name):
+    # Gerados por tools/export_from_tmdl.py; a sincronia e testada em test_exports_in_sync.py.
+    assert _read(name).startswith("// Gerado a partir do modelo TMDL")
+
+
+def test_template_keeps_hand_written_header():
+    assert "Criado no Power BI Desktop como:" in _read("30_stg_template.pq")
 
 
 def test_fn_get_sgs_uses_relative_path_and_manual_status():

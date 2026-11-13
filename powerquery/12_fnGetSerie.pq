@@ -1,21 +1,5 @@
-// =============================================================================
-// Nome    : fnGetSerie
-// Objetivo: obter uma serie do catalogo DimIndicador escolhendo a origem:
-//           - pUsarFallbackCSV = true  -> somente snapshot (sem chamar a API);
-//           - pUsarFallbackCSV = false -> API; se falhar, snapshot;
-//           - API e snapshot falham    -> erro nomeando a serie.
-//           Mesmas regras de validation/build_snapshot.py: inicio efetivo =
-//           max(pDataInicio, SeriesStart); diaria = Periodicity "Daily".
-// Entradas: indicadorID (DimIndicador[IndicadorID]); funcao
-//           fnLerSeedIndicador (a consulta DimIndicador nao e referenciada,
-//           para evitar Formula.Firewall); consulta qDataFimPadrao;
-//           parametros pDataInicio, pDataFim, pUsarFallbackCSV;
-//           funcoes fnGetSGS e fnGetSnapshot.
-// Saidas  : tabela Data (date), Valor (number), IndicadorID (Int64),
-//           Origem (text: "API" ou "Snapshot"), limitada a [inicio, fim].
-// Criado no Power BI Desktop como: Funcao (consulta nula colada no Editor
-//           avancado; desabilitar o carregamento)
-// =============================================================================
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
 (indicadorID as number) as table =>
 let
     Linha = Table.SelectRows(fnLerSeedIndicador(), each [IndicadorID] = indicadorID){0},

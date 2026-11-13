@@ -1,15 +1,5 @@
-// =============================================================================
-// Nome    : fnGetSnapshot
-// Objetivo: ler o snapshot offline de uma serie (CSV gerado por
-//           validation/build_snapshot.py), usado como fallback da API.
-// Entradas: codigo (codigo SGS); parametro pCaminhoSnapshot (pasta com
-//           sgs_<codigo>.csv, cabecalho Data,Valor, data ISO yyyy-MM-dd,
-//           ponto decimal, UTF-8).
-// Saidas  : tabela Data (date), Valor (number), Origem (text = "Snapshot").
-//           Arquivo ausente gera erro de File.Contents (tratado em fnGetSerie).
-// Criado no Power BI Desktop como: Funcao (consulta nula colada no Editor
-//           avancado; desabilitar o carregamento)
-// =============================================================================
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
 (codigo as number) as table =>
 let
     Caminho = pCaminhoSnapshot & "\sgs_" & Text.From(codigo) & ".csv",

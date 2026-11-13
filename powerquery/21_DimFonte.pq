@@ -1,11 +1,5 @@
-// =============================================================================
-// Nome    : DimFonte
-// Objetivo: instituicoes de origem dos indicadores (relaciona com
-//           DimIndicador[FonteID]).
-// Entradas: parametro pCaminhoSeed; arquivo dim_fonte.csv (UTF-8, virgula).
-// Saidas  : FonteID (Int64); Institution, System, URL, License (text).
-// Criado no Power BI Desktop como: Consulta (carregamento habilitado)
-// =============================================================================
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
 let
     Fonte = Csv.Document(
         File.Contents(pCaminhoSeed & "\dim_fonte.csv"),

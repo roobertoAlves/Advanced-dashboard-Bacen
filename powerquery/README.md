@@ -7,6 +7,13 @@ ingestao (janelas de 10 anos para series diarias, parsing, descarte de nulos e
 de datas apos o fim, duplicadas mantendo a ultima) sao as mesmas do cliente
 Python em `validation/sgs_client.py`.
 
+> **Arquivos gerados.** O modelo semantico TMDL (`powerbi/BacenFinancialIntelligence.SemanticModel/definition/`)
+> e a fonte da verdade: todos os `.pq` desta pasta, exceto `30_stg_template.pq`
+> (mantido a mao), sao copias legiveis geradas por
+> `python -m tools.export_from_tmdl`. Nao os edite; altere o modelo e rode o
+> comando. `validation/tests/test_exports_in_sync.py` falha se estiverem
+> defasados. As copias em DAX ficam em [`../dax`](../dax/README.md).
+
 Os codigos SGS existem somente em `seed/dim_indicador.csv`; nenhuma consulta
 contem codigo literal (verificado por `validation/tests/test_powerquery_files.py`).
 

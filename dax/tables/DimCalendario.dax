@@ -1,0 +1,32 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+VAR _min = DATE(2000, 1, 1)
+VAR _max = DATE(YEAR(MAX(FatoIndicadores[Data])), 12, 31)
+RETURN
+    ADDCOLUMNS(
+        CALENDAR(_min, _max),
+        "Year", YEAR([Date]),
+        "Quarter", "Q" & FORMAT([Date], "Q"),
+        "QuarterNumber", QUARTER([Date]),
+        "Month", MONTH([Date]),
+        "MonthName", FORMAT([Date], "MMMM"),
+        "MonthShort", FORMAT([Date], "MMM"),
+        "Semester", IF(MONTH([Date]) <= 6, 1, 2),
+        "YearMonth", FORMAT([Date], "yyyy-MM"),
+        "YearMonthKey", YEAR([Date]) * 100 + MONTH([Date]),
+        "Weekday", WEEKDAY([Date], 2),
+        "IsBusinessDay",
+            WEEKDAY([Date], 2) <= 5
+                && NOT (MONTH([Date]) * 100 + DAY([Date])
+                    IN {101, 421, 501, 907, 1012, 1102, 1115, 1225}),
+        "Government",
+            SWITCH(
+                TRUE(),
+                [Date] <= DATE(2002, 12, 31), "FHC II",
+                [Date] <= DATE(2010, 12, 31), "Lula I-II",
+                [Date] <= DATE(2016, 8, 31), "Dilma",
+                [Date] <= DATE(2018, 12, 31), "Temer",
+                [Date] <= DATE(2022, 12, 31), "Bolsonaro",
+                [Date] <= DATE(2026, 12, 31), "Lula III"
+            )
+    )

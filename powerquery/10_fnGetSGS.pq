@@ -1,30 +1,5 @@
-// =============================================================================
-// Nome    : fnGetSGS
-// Objetivo: baixar uma serie da API SGS do Banco Central para um intervalo de
-//           datas e devolver uma tabela limpa. Espelha validation/sgs_client.py:
-//           - URL: pBaseUrl & "bcdata.sgs.<codigo>/dados?formato=json&
-//             dataInicial=dd/MM/yyyy&dataFinal=dd/MM/yyyy";
-//           - series diarias em janelas de no maximo 10 anos (a API responde
-//             HTTP 406 para janelas maiores); 29/02 avanca para 01/03;
-//           - data em dd/MM/yyyy (cultura pt-BR); valor com ponto decimal
-//             (en-US); valor "" ou "-" vira nulo e a linha e descartada;
-//           - datas posteriores a "fim" sao descartadas;
-//           - datas duplicadas (fronteira de janelas) mantem a ULTIMA ocorrencia;
-//           - HTTP 404 = janela sem dados: a janela contribui com zero linhas e
-//             as demais continuam. Corpo observado em 2026-11-12:
-//             {"erro":{"statusCode":404,"detail":"br.gov.bcb.pec.sgs.comum.
-//             excecoes.SGSNegocioException: Value(s) not found"}}
-//             Consequencia: um codigo SGS errado carrega 0 linhas em vez de
-//             falhar; LogIngestao (juncao com DimIndicador) e a pagina de
-//             Qualidade de Dados mostram Linhas = 0 para o indicador.
-// Entradas: codigo (codigo SGS), inicio, fim, diaria (true = Periodicity Daily);
-//           parametro pBaseUrl.
-// Saidas  : tabela Data (date), Valor (number), Origem (text = "API"),
-//           ordenada por Data. HTTP >= 400 (exceto 404) gera erro
-//           "SGSHttpError" com a URL.
-// Criado no Power BI Desktop como: Funcao (consulta nula colada no Editor
-//           avancado; desabilitar o carregamento)
-// =============================================================================
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
 (codigo as number, inicio as date, fim as date, diaria as logical) as table =>
 let
     FormatarData = (d as date) as text =>

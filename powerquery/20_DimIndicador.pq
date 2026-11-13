@@ -1,14 +1,5 @@
-// =============================================================================
-// Nome    : DimIndicador
-// Objetivo: catalogo de indicadores no modelo (unica fonte dos codigos SGS).
-//           A leitura e a tipagem ficam em fnLerSeedIndicador, a mesma funcao
-//           usada por fnGetSerie e FatoIndicadores.
-// Entradas: funcao fnLerSeedIndicador (parametro pCaminhoSeed).
-// Saidas  : IndicadorID, CodigoSGS, FonteID (Int64); SeriesStart, VerifiedOn
-//           (date); Name, NomePT, Category, Unit, Periodicity, AggregationType,
-//           ChangeType, Description (text).
-// Criado no Power BI Desktop como: Consulta (carregamento habilitado)
-// =============================================================================
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
 let
     Dim = fnLerSeedIndicador()
 in

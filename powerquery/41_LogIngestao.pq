@@ -1,17 +1,5 @@
-// =============================================================================
-// Nome    : LogIngestao
-// Objetivo: registro da ultima atualizacao: para cada indicador do catalogo,
-//           a origem usada (API ou Snapshot), quantas linhas vieram e a ultima
-//           data disponivel. Indicadores sem linhas no fato (ex.: so respostas
-//           404 da API) aparecem com Linhas = 0 e Origem = "Nenhuma".
-// Entradas: consultas DimIndicador e FatoIndicadores. Referencia a CONSULTA
-//           DimIndicador (nao fnLerSeedIndicador): ler o arquivo aqui, numa
-//           consulta que tambem referencia FatoIndicadores, dispararia
-//           Formula.Firewall; referenciar duas consultas e permitido.
-// Saidas  : IndicadorID (Int64), Name (text), Origem (text), Linhas (Int64),
-//           UltimaData (date, nula quando Linhas = 0), DataHoraRefresh (datetime).
-// Criado no Power BI Desktop como: Consulta (carregamento habilitado)
-// =============================================================================
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
 let
     Agrupada = Table.Group(
         FatoIndicadores,

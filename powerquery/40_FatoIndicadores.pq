@@ -1,14 +1,5 @@
-// =============================================================================
-// Nome    : FatoIndicadores
-// Objetivo: tabela fato longa com todas as series do catalogo DimIndicador.
-// Entradas: funcoes fnLerSeedIndicador e fnGetSerie. A consulta DimIndicador
-//           nao e referenciada aqui para evitar Formula.Firewall (ver
-//           13_fnLerSeedIndicador.pq e README).
-// Saidas  : Data (date), Valor (number), IndicadorID (Int64), Origem (text).
-//           Uma serie com API e snapshot indisponiveis interrompe a
-//           atualizacao com erro nomeando a serie.
-// Criado no Power BI Desktop como: Consulta (carregamento habilitado)
-// =============================================================================
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
 let
     Dim = Table.Buffer(fnLerSeedIndicador()),
     Series = List.Transform(Dim[IndicadorID], each fnGetSerie(_)),

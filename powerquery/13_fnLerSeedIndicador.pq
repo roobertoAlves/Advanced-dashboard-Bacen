@@ -1,21 +1,5 @@
-// =============================================================================
-// Nome    : fnLerSeedIndicador
-// Objetivo: ler e tipar o catalogo de indicadores (dim_indicador.csv). E a
-//           definicao unica usada pela consulta DimIndicador e pelas funcoes
-//           de ingestao. fnGetSerie e FatoIndicadores chamam esta funcao em vez
-//           de referenciar a consulta DimIndicador: funcoes sao incorporadas
-//           na consulta que as chama, enquanto uma referencia a outra consulta
-//           cria uma particao separada e dispara o erro Formula.Firewall
-//           ("faz referencia a outras consultas ou etapas e nao pode acessar
-//           diretamente uma fonte de dados").
-// Entradas: parametro pCaminhoSeed; arquivo dim_indicador.csv (UTF-8, virgula,
-//           datas ISO yyyy-MM-dd).
-// Saidas  : IndicadorID, CodigoSGS, FonteID (Int64); SeriesStart, VerifiedOn
-//           (date); Name, NomePT, Category, Unit, Periodicity, AggregationType,
-//           ChangeType, Description (text).
-// Criado no Power BI Desktop como: Funcao (consulta nula colada no Editor
-//           avancado; desabilitar o carregamento)
-// =============================================================================
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
 () as table =>
 let
     Fonte = Csv.Document(
