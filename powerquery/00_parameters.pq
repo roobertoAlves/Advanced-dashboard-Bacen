@@ -41,12 +41,12 @@ false meta [IsParameterQuery=true, Type="Logical", IsParameterQueryRequired=true
 // ---- pCaminhoSnapshot ----
 // Pasta com os arquivos sgs_<CodigoSGS>.csv gerados por
 // validation/build_snapshot.py. Sem barra invertida no final.
-"C:\Projetos\Advanced-dashboard-Bacen\data\snapshot" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+"C:\Users\Usuario\Documents\GitHub\Advanced-dashboard-Bacen\data\snapshot" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 
 // ---- pCaminhoSeed ----
 // Pasta com dim_indicador.csv e dim_fonte.csv (powerquery\seed do repositorio).
 // Sem barra invertida no final.
-"C:\Projetos\Advanced-dashboard-Bacen\powerquery\seed" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+"C:\Users\Usuario\Documents\GitHub\Advanced-dashboard-Bacen\powerquery\seed" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 
 // ---- qDataFimPadrao ----
 // Consulta auxiliar (nao e parametro): data de hoje na maquina que atualiza.

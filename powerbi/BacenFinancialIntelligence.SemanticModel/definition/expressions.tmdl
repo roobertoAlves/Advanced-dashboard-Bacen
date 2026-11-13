@@ -18,12 +18,12 @@ expression pUsarFallbackCSV = false meta [IsParameterQuery=true, Type="Logical",
 
 	annotation PBI_ResultType = Logical
 
-expression pCaminhoSnapshot = "C:\Projetos\Advanced-dashboard-Bacen\data\snapshot" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression pCaminhoSnapshot = "C:\Users\Usuario\Documents\GitHub\Advanced-dashboard-Bacen\data\snapshot" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 600d5463-d0ce-407b-a765-dcce313b43ee
 
 	annotation PBI_ResultType = Text
 
-expression pCaminhoSeed = "C:\Projetos\Advanced-dashboard-Bacen\powerquery\seed" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression pCaminhoSeed = "C:\Users\Usuario\Documents\GitHub\Advanced-dashboard-Bacen\powerquery\seed" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: f4139ace-755e-4a7a-a201-a8a0e62834d5
 
 	annotation PBI_ResultType = Text
@@ -74,7 +74,7 @@ expression fnGetSGS =
 		                [
 		                    RelativePath = Caminho,
 		                    Query = [formato = "json", dataInicial = DataInicial, dataFinal = DataFinal],
-		                    ManualStatusHandling = {400..599}
+		                    ManualStatusHandling = List.Numbers(400, 200)
 		                ]
 		            ),
 		            Status = Value.Metadata(Resposta)[Response.Status],

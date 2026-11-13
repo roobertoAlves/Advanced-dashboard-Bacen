@@ -65,7 +65,7 @@ let
                 [
                     RelativePath = Caminho,
                     Query = [formato = "json", dataInicial = DataInicial, dataFinal = DataFinal],
-                    ManualStatusHandling = {400..599}
+                    ManualStatusHandling = List.Numbers(400, 200)
                 ]
             ),
             Status = Value.Metadata(Resposta)[Response.Status],
