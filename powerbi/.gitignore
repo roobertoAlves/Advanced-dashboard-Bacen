@@ -1,0 +1,6 @@
+# Arquivos locais do Power BI Desktop (nao versionar)
+*.SemanticModel/.pbi/cache.abf
+*.SemanticModel/.pbi/localSettings.json
+*.Report/.pbi/localSettings.json
+**/.pbi/cache.abf
+**/.pbi/localSettings.json

@@ -1,0 +1,245 @@
+expression pBaseUrl = "https://api.bcb.gov.br/dados/serie/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: b8f80ec8-8e9b-4320-9c73-1585e516de54
+
+	annotation PBI_ResultType = Text
+
+expression pDataInicio = #date(2000, 1, 1) meta [IsParameterQuery=true, Type="Date", IsParameterQueryRequired=true]
+	lineageTag: 75ed03a4-47f2-4a40-835e-0f6bc6d995a5
+
+	annotation PBI_ResultType = Date
+
+expression pDataFim = null meta [IsParameterQuery=true, Type="Date", IsParameterQueryRequired=false]
+	lineageTag: 0fd58580-c1fb-4b1f-beeb-c0101dbbbd4b
+
+	annotation PBI_ResultType = Date
+
+expression pUsarFallbackCSV = false meta [IsParameterQuery=true, Type="Logical", IsParameterQueryRequired=true]
+	lineageTag: d6b75bed-b8ed-4588-9ad6-8bf3bbeb5fb5
+
+	annotation PBI_ResultType = Logical
+
+expression pCaminhoSnapshot = "C:\Projetos\Advanced-dashboard-Bacen\data\snapshot" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 600d5463-d0ce-407b-a765-dcce313b43ee
+
+	annotation PBI_ResultType = Text
+
+expression pCaminhoSeed = "C:\Projetos\Advanced-dashboard-Bacen\powerquery\seed" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: f4139ace-755e-4a7a-a201-a8a0e62834d5
+
+	annotation PBI_ResultType = Text
+
+expression qDataFimPadrao = Date.From(DateTime.LocalNow())
+	lineageTag: 5c551d33-ef4e-4999-a83f-e1e67e83be58
+
+	annotation PBI_ResultType = Date
+
+expression fnGetSGS =
+		(codigo as number, inicio as date, fim as date, diaria as logical) as table =>
+		let
+		    FormatarData = (d as date) as text =>
+		        Date.ToText(d, [Format = "dd/MM/yyyy", Culture = "pt-BR"]),
+		
+		    // Inicio da janela seguinte: mesma data 10 anos depois (29/02 -> 01/03).
+		    ProximoInicio = (d as date) as date =>
+		        if Date.Month(d) = 2 and Date.Day(d) = 29 then
+		            #date(Date.Year(d) + 10, 3, 1)
+		        else
+		            Date.AddYears(d, 10),
+		
+		    FimJanela = (d as date) as date =>
+		        List.Min({Date.AddDays(ProximoInicio(d), -1), fim}),
+		
+		    // Lista de pares {inicioJanela, fimJanela}; vazia quando inicio > fim.
+		    Janelas =
+		        if inicio > fim then
+		            {}
+		        else if diaria then
+		            List.Generate(
+		                () => [Inicio = inicio, Fim = FimJanela(inicio)],
+		                each [Inicio] <= fim,
+		                each [Inicio = Date.AddDays([Fim], 1), Fim = FimJanela(Date.AddDays([Fim], 1))],
+		                each {[Inicio], [Fim]}
+		            )
+		        else
+		            {{inicio, fim}},
+		
+		    BuscarJanela = (janela as list) as table =>
+		        let
+		            DataInicial = FormatarData(janela{0}),
+		            DataFinal = FormatarData(janela{1}),
+		            Caminho = "bcdata.sgs." & Text.From(codigo) & "/dados",
+		            Url = pBaseUrl & Caminho & "?formato=json&dataInicial=" & DataInicial & "&dataFinal=" & DataFinal,
+		            Resposta = Web.Contents(
+		                pBaseUrl,
+		                [
+		                    RelativePath = Caminho,
+		                    Query = [formato = "json", dataInicial = DataInicial, dataFinal = DataFinal],
+		                    ManualStatusHandling = {400..599}
+		                ]
+		            ),
+		            Status = Value.Metadata(Resposta)[Response.Status],
+		            // 404 "Value(s) not found" = janela sem dados (lista vazia).
+		            Json =
+		                if Status = 404 then
+		                    {}
+		                else if Status >= 400 then
+		                    error Error.Record(
+		                        "SGSHttpError",
+		                        "Serie " & Text.From(codigo) & ": HTTP " & Text.From(Status),
+		                        [Url = Url]
+		                    )
+		                else
+		                    Json.Document(Resposta),
+		            // Lista vazia (404 ou []) vira tabela vazia com as colunas esperadas.
+		            Bruta =
+		                if List.IsEmpty(Json) then
+		                    #table({"data", "valor"}, {})
+		                else
+		                    Table.FromRecords(Json, {"data", "valor"}, MissingField.UseNull),
+		            Convertida = Table.TransformColumns(
+		                Bruta,
+		                {
+		                    {"data", each try Date.FromText(_, [Format = "dd/MM/yyyy", Culture = "pt-BR"]) otherwise null, type nullable date},
+		                    {"valor", each try Number.FromText(_, "en-US") otherwise null, type nullable number}
+		                }
+		            ),
+		            Renomeada = Table.RenameColumns(Convertida, {{"data", "Data"}, {"valor", "Valor"}})
+		        in
+		            Renomeada,
+		
+		    // A tabela vazia tipada garante as colunas mesmo sem janelas/linhas.
+		    Vazia = #table(type table [Data = nullable date, Valor = nullable number], {}),
+		    Combinada = Table.Combine({Vazia} & List.Transform(Janelas, BuscarJanela)),
+		    Validas = Table.SelectRows(Combinada, each [Data] <> null and [Valor] <> null and [Data] <= fim),
+		
+		    // Duplicadas por Data: mantem a ultima ocorrencia (maior Ordem).
+		    ComOrdem = Table.AddIndexColumn(Validas, "Ordem", 0, 1, Int64.Type),
+		    SemDuplicadas = Table.Group(
+		        ComOrdem,
+		        {"Data"},
+		        {{"Valor", each Table.Max(_, "Ordem")[Valor], type number}}
+		    ),
+		    Ordenada = Table.Sort(SemDuplicadas, {{"Data", Order.Ascending}}),
+		    ComOrigem = Table.AddColumn(Ordenada, "Origem", each "API", type text),
+		    Tipada = Table.TransformColumnTypes(ComOrigem, {{"Data", type date}, {"Valor", type number}}),
+		
+		    // Buffer forca a avaliacao aqui, para que erros de HTTP/rede aparecam
+		    // dentro do "try" de fnGetSerie e nao depois, ao carregar o modelo.
+		    Resultado = Table.Buffer(Tipada)
+		in
+		    Resultado
+	lineageTag: be0e9339-7516-4700-a738-00039099b200
+
+	annotation PBI_ResultType = Function
+
+expression fnGetSnapshot =
+		(codigo as number) as table =>
+		let
+		    Caminho = pCaminhoSnapshot & "\sgs_" & Text.From(codigo) & ".csv",
+		    Fonte = Csv.Document(
+		        File.Contents(Caminho),
+		        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+		    ),
+		    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+		    Colunas = Table.SelectColumns(Cabecalho, {"Data", "Valor"}),
+		    Convertida = Table.TransformColumns(
+		        Colunas,
+		        {
+		            {"Data", each Date.FromText(_, [Format = "yyyy-MM-dd", Culture = "en-US"]), type date},
+		            {"Valor", each Number.FromText(_, "en-US"), type number}
+		        }
+		    ),
+		    ComOrigem = Table.AddColumn(Convertida, "Origem", each "Snapshot", type text),
+		
+		    // Buffer forca a leitura aqui, para que um arquivo ausente ou invalido
+		    // gere erro dentro do "try" de fnGetSerie.
+		    Resultado = Table.Buffer(ComOrigem)
+		in
+		    Resultado
+	lineageTag: 88065177-e890-48c8-83c1-6f4da6552a27
+
+	annotation PBI_ResultType = Function
+
+expression fnGetSerie =
+		(indicadorID as number) as table =>
+		let
+		    Linha = Table.SelectRows(fnLerSeedIndicador(), each [IndicadorID] = indicadorID){0},
+		    Codigo = Linha[CodigoSGS],
+		    Diaria = Linha[Periodicity] = "Daily",
+		    DataInicio = List.Max({pDataInicio, Linha[SeriesStart]}),
+		    // pDataFim vazio (null; "" por seguranca) -> data de hoje.
+		    DataFim = if pDataFim = null or pDataFim = "" then qDataFimPadrao else pDataFim,
+		
+		    // "try" e avaliacao preguicosa: a API so e chamada quando necessaria e o
+		    // snapshot so e lido quando a API falha (ou no modo fallback).
+		    DaApi = try fnGetSGS(Codigo, DataInicio, DataFim, Diaria),
+		    DoSnapshot = try fnGetSnapshot(Codigo),
+		
+		    Serie =
+		        if pUsarFallbackCSV then
+		            if DoSnapshot[HasError] then
+		                error Error.Record(
+		                    "SGSSnapshotAusente",
+		                    "Serie " & Text.From(Codigo) & ": snapshot ausente (pUsarFallbackCSV = true)",
+		                    [ErroSnapshot = DoSnapshot[Error][Message]]
+		                )
+		            else
+		                DoSnapshot[Value]
+		        else if not DaApi[HasError] then
+		            DaApi[Value]
+		        else if not DoSnapshot[HasError] then
+		            DoSnapshot[Value]
+		        else
+		            error Error.Record(
+		                "SGSIndisponivel",
+		                "Serie " & Text.From(Codigo) & ": API indisponivel e snapshot ausente",
+		                [ErroApi = DaApi[Error][Message], ErroSnapshot = DoSnapshot[Error][Message]]
+		            ),
+		
+		    NoPeriodo = Table.SelectRows(Serie, each [Data] >= DataInicio and [Data] <= DataFim),
+		    ComIndicador = Table.AddColumn(NoPeriodo, "IndicadorID", each indicadorID, Int64.Type),
+		    Resultado = Table.SelectColumns(ComIndicador, {"Data", "Valor", "IndicadorID", "Origem"})
+		in
+		    Resultado
+	lineageTag: 0728ffc2-f2ef-446c-a144-1ead82c25acb
+
+	annotation PBI_ResultType = Function
+
+expression fnLerSeedIndicador =
+		() as table =>
+		let
+		    Fonte = Csv.Document(
+		        File.Contents(pCaminhoSeed & "\dim_indicador.csv"),
+		        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+		    ),
+		    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+		    Tipada = Table.TransformColumnTypes(
+		        Cabecalho,
+		        {
+		            {"IndicadorID", Int64.Type},
+		            {"CodigoSGS", Int64.Type},
+		            {"Name", type text},
+		            {"NomePT", type text},
+		            {"Category", type text},
+		            {"Unit", type text},
+		            {"Periodicity", type text},
+		            {"AggregationType", type text},
+		            {"ChangeType", type text},
+		            {"Description", type text},
+		            {"FonteID", Int64.Type}
+		        },
+		        "en-US"
+		    ),
+		    Datas = Table.TransformColumns(
+		        Tipada,
+		        {
+		            {"SeriesStart", each Date.FromText(_, [Format = "yyyy-MM-dd", Culture = "en-US"]), type date},
+		            {"VerifiedOn", each Date.FromText(_, [Format = "yyyy-MM-dd", Culture = "en-US"]), type date}
+		        }
+		    )
+		in
+		    Datas
+	lineageTag: ec5a538b-4527-4755-a3b3-15c551754247
+
+	annotation PBI_ResultType = Function
+

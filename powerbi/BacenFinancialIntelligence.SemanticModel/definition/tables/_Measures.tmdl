@@ -1,0 +1,22 @@
+table _Measures
+	lineageTag: 21a14797-9e62-4d63-9957-b47156ed5f12
+
+	/// Number of rows of FatoIndicadores in the current filter context.
+	measure 'Record Count' = COUNTROWS(FatoIndicadores)
+		formatString: #,0
+		displayFolder: 00 Base
+		lineageTag: 2d5c6a33-a46c-45cc-81d4-58fbcd3c5447
+
+	column Dummy
+		isHidden
+		lineageTag: 24f02f97-bc65-4800-b9b1-c2d4b1b765c6
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Dummy]
+
+		annotation SummarizationSetBy = User
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW("Dummy", 1)
+

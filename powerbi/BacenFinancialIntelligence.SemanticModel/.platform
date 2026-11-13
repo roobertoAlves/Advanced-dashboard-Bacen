@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "BacenFinancialIntelligence"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "f718ae1e-14a4-4238-ae6f-88bab4d0cdeb"
+  }
+}

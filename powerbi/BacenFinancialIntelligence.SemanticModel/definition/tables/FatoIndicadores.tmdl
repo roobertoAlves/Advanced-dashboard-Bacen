@@ -1,0 +1,67 @@
+/// Long fact table with one row per indicator and observation date.
+table FatoIndicadores
+	lineageTag: 3f096dd9-8256-4ac7-9d0d-36b15f036051
+
+	/// Observation date of the value.
+	column Data
+		dataType: dateTime
+		formatString: yyyy-MM-dd
+		lineageTag: 92b8d231-e09b-4c09-9d81-1d03f7e483a9
+		summarizeBy: none
+		sourceColumn: Data
+
+		annotation SummarizationSetBy = User
+
+	/// Observed value of the indicator, in the unit given by DimIndicador[Unit].
+	column Valor
+		dataType: double
+		formatString: 0.00
+		lineageTag: 6904e641-86b8-4188-994a-d69a0ab3d786
+		summarizeBy: none
+		sourceColumn: Valor
+
+		annotation SummarizationSetBy = User
+
+	/// Key of the indicator; relates to DimIndicador.
+	column IndicadorID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 759af303-1db7-44eb-8a67-2aaea4b75989
+		summarizeBy: none
+		sourceColumn: IndicadorID
+
+		annotation SummarizationSetBy = User
+
+	/// Where the row was loaded from: API or Snapshot (offline fallback).
+	column Origem
+		dataType: string
+		lineageTag: f6306da8-fbb8-49fc-b25e-cce0246f5d05
+		summarizeBy: none
+		sourceColumn: Origem
+
+		annotation SummarizationSetBy = User
+
+	partition FatoIndicadores = m
+		mode: import
+		source =
+				let
+				    Dim = Table.Buffer(fnLerSeedIndicador()),
+				    Series = List.Transform(Dim[IndicadorID], each fnGetSerie(_)),
+				    // A tabela vazia tipada garante as colunas mesmo com catalogo vazio.
+				    Vazia = #table(type table [Data = date, Valor = number, IndicadorID = Int64.Type, Origem = text], {}),
+				    Combinada = Table.Combine({Vazia} & Series),
+				    Tipada = Table.TransformColumnTypes(
+				        Combinada,
+				        {
+				            {"Data", type date},
+				            {"Valor", type number},
+				            {"IndicadorID", Int64.Type},
+				            {"Origem", type text}
+				        }
+				    )
+				in
+				    Tipada
+
+	annotation PBI_ResultType = Table
+

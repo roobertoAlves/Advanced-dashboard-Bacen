@@ -1,0 +1,166 @@
+/// Daily calendar used to filter and group every date-based measure.
+table DimCalendario
+	lineageTag: cbe4bbe1-8076-47b4-a680-da5100f087d1
+
+	/// Calendar date, one row per day from 2000-01-01 to the end of the latest year with data.
+	column Date
+		formatString: yyyy-MM-dd
+		lineageTag: ed653237-3a13-4b5e-8aa1-87339872d9f2
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = User
+
+	/// Calendar year.
+	column Year
+		formatString: 0
+		lineageTag: c59a3027-fcc3-4103-b0e0-3ee97604cf14
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = User
+
+	/// Quarter label (Q1 to Q4).
+	column Quarter
+		lineageTag: 082eda72-6529-4a99-b10b-b45d482be0c5
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Quarter]
+		sortByColumn: QuarterNumber
+
+		annotation SummarizationSetBy = User
+
+	/// Quarter number (1 to 4), used to sort Quarter.
+	column QuarterNumber
+		formatString: 0
+		lineageTag: d53eef01-451c-4ec8-8481-63a8c2cd57dc
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [QuarterNumber]
+
+		annotation SummarizationSetBy = User
+
+	/// Month number (1 to 12).
+	column Month
+		formatString: 0
+		lineageTag: 0626372e-2982-47e0-8f48-cdf463e3f7e5
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month]
+
+		annotation SummarizationSetBy = User
+
+	/// Full English month name.
+	column MonthName
+		lineageTag: 9c6272ae-78b1-47ef-928f-c026e5414623
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [MonthName]
+		sortByColumn: Month
+
+		annotation SummarizationSetBy = User
+
+	/// Abbreviated English month name.
+	column MonthShort
+		lineageTag: 69f74197-869d-4b4a-9cea-6637eea2b799
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [MonthShort]
+		sortByColumn: Month
+
+		annotation SummarizationSetBy = User
+
+	/// Half of the year (1 or 2).
+	column Semester
+		formatString: 0
+		lineageTag: 28030cce-87d6-4b9d-a836-9fbaae665ac6
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Semester]
+
+		annotation SummarizationSetBy = User
+
+	/// Year and month as text (yyyy-MM).
+	column YearMonth
+		lineageTag: 7a86b5d5-e8ff-4740-bce1-537475f76f26
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [YearMonth]
+		sortByColumn: YearMonthKey
+
+		annotation SummarizationSetBy = User
+
+	/// Year and month as an integer (yyyymm), used to sort YearMonth.
+	column YearMonthKey
+		formatString: 0
+		lineageTag: aca4cf27-a142-4da5-8435-0f71de323604
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [YearMonthKey]
+
+		annotation SummarizationSetBy = User
+
+	/// Day of the week, 1 = Monday to 7 = Sunday.
+	column Weekday
+		formatString: 0
+		lineageTag: fbd50f61-4ed5-4324-9efa-68c22f10a5bf
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Weekday]
+
+		annotation SummarizationSetBy = User
+
+	/// True on Monday to Friday that are not fixed-date national holidays (moving holidays such as Carnival are not excluded).
+	column IsBusinessDay
+		lineageTag: 1db607c4-90e2-409c-9ad7-6fd3c1069694
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [IsBusinessDay]
+
+		annotation SummarizationSetBy = User
+
+	/// Federal administration in office on the date, for descriptive context.
+	column Government
+		lineageTag: 8d53cd3f-036b-4521-b417-f6acfe60c1aa
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Government]
+
+		annotation SummarizationSetBy = User
+
+	partition DimCalendario = calculated
+		mode: import
+		source =
+				VAR _min = DATE(2000, 1, 1)
+				VAR _max = DATE(YEAR(MAX(FatoIndicadores[Data])), 12, 31)
+				RETURN
+				    ADDCOLUMNS(
+				        CALENDAR(_min, _max),
+				        "Year", YEAR([Date]),
+				        "Quarter", "Q" & FORMAT([Date], "Q"),
+				        "QuarterNumber", QUARTER([Date]),
+				        "Month", MONTH([Date]),
+				        "MonthName", FORMAT([Date], "MMMM"),
+				        "MonthShort", FORMAT([Date], "MMM"),
+				        "Semester", IF(MONTH([Date]) <= 6, 1, 2),
+				        "YearMonth", FORMAT([Date], "yyyy-MM"),
+				        "YearMonthKey", YEAR([Date]) * 100 + MONTH([Date]),
+				        "Weekday", WEEKDAY([Date], 2),
+				        "IsBusinessDay",
+				            WEEKDAY([Date], 2) <= 5
+				                && NOT (MONTH([Date]) * 100 + DAY([Date])
+				                    IN {101, 421, 501, 907, 1012, 1102, 1115, 1225}),
+				        "Government",
+				            SWITCH(
+				                TRUE(),
+				                [Date] <= DATE(2002, 12, 31), "FHC II",
+				                [Date] <= DATE(2010, 12, 31), "Lula I-II",
+				                [Date] <= DATE(2016, 8, 31), "Dilma",
+				                [Date] <= DATE(2018, 12, 31), "Temer",
+				                [Date] <= DATE(2022, 12, 31), "Bolsonaro",
+				                [Date] <= DATE(2026, 12, 31), "Lula III"
+				            )
+				    )
+

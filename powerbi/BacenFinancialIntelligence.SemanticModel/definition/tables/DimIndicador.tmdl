@@ -1,0 +1,137 @@
+/// Catalog of the economic indicators loaded from the SGS API, one row per series.
+table DimIndicador
+	lineageTag: a1140a16-3e39-46ee-ba4f-fc7553dc6a15
+
+	/// Surrogate key of the indicator, used by every relationship and measure.
+	column IndicadorID
+		dataType: int64
+		formatString: 0
+		lineageTag: 762b6a0b-19cd-4fde-888e-dd176d1da866
+		summarizeBy: none
+		sourceColumn: IndicadorID
+
+		annotation SummarizationSetBy = User
+
+	/// Series code in the Central Bank SGS time-series system.
+	column CodigoSGS
+		dataType: int64
+		formatString: 0
+		lineageTag: 07a8aa3c-b55c-4a5f-b15f-a757b83c67ac
+		summarizeBy: none
+		sourceColumn: CodigoSGS
+
+		annotation SummarizationSetBy = User
+
+	/// English name of the indicator shown in the report.
+	column Name
+		dataType: string
+		lineageTag: de1dcb06-c350-4dd0-8f01-4ceb9936f3a5
+		summarizeBy: none
+		sourceColumn: Name
+
+		annotation SummarizationSetBy = User
+
+	/// Official Portuguese name of the series as published by the source.
+	column NomePT
+		dataType: string
+		lineageTag: 230be2d3-186e-4016-8a0d-da2f0b6e1382
+		summarizeBy: none
+		sourceColumn: NomePT
+
+		annotation SummarizationSetBy = User
+
+	/// Thematic group of the indicator (for example Monetary, Inflation, Exchange).
+	column Category
+		dataType: string
+		lineageTag: b11b6a2a-d7c4-488b-be9a-c504c6f24a9f
+		summarizeBy: none
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = User
+
+	/// Unit of measure of the published values.
+	column Unit
+		dataType: string
+		lineageTag: 5b8720de-eca5-4f63-842e-08be7d7101a0
+		summarizeBy: none
+		sourceColumn: Unit
+
+		annotation SummarizationSetBy = User
+
+	/// Publication frequency of the series (Daily or Monthly).
+	column Periodicity
+		dataType: string
+		lineageTag: 15ec54cf-52c0-4c80-a25b-a0ebfa18db48
+		summarizeBy: none
+		sourceColumn: Periodicity
+
+		annotation SummarizationSetBy = User
+
+	/// How values are aggregated to a coarser period (Last, Average or Sum).
+	column AggregationType
+		dataType: string
+		lineageTag: bff5356f-e930-414e-a5eb-895f37a9c2d5
+		summarizeBy: none
+		sourceColumn: AggregationType
+
+		annotation SummarizationSetBy = User
+
+	/// Nature of the value (Level, Rate, Flow or Stock), which drives change and cumulative measures.
+	column ChangeType
+		dataType: string
+		lineageTag: e0b702e8-09e4-4f0a-a8c3-2372cfebddfa
+		summarizeBy: none
+		sourceColumn: ChangeType
+
+		annotation SummarizationSetBy = User
+
+	/// First date with data in the source series.
+	column SeriesStart
+		dataType: dateTime
+		formatString: yyyy-MM-dd
+		lineageTag: d4fe0fb9-bbac-45b0-9fe3-b7e12f131268
+		summarizeBy: none
+		sourceColumn: SeriesStart
+
+		annotation SummarizationSetBy = User
+
+	/// Short description of what the series measures, from the source catalog.
+	column Description
+		dataType: string
+		lineageTag: 0468589c-c1db-4825-9d7b-d61a22a586c5
+		summarizeBy: none
+		sourceColumn: Description
+
+		annotation SummarizationSetBy = User
+
+	/// Key of the source institution; relates to DimFonte.
+	column FonteID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 977eeb8f-577e-40e4-9cd7-10879aaa56fb
+		summarizeBy: none
+		sourceColumn: FonteID
+
+		annotation SummarizationSetBy = User
+
+	/// Date on which the series code and metadata were last verified against the API.
+	column VerifiedOn
+		dataType: dateTime
+		formatString: yyyy-MM-dd
+		lineageTag: ce719c2d-8e7f-4dd0-aa44-449f8f55515c
+		summarizeBy: none
+		sourceColumn: VerifiedOn
+
+		annotation SummarizationSetBy = User
+
+	partition DimIndicador = m
+		mode: import
+		source =
+				let
+				    Dim = fnLerSeedIndicador()
+				in
+				    Dim
+
+	annotation PBI_ResultType = Table
+

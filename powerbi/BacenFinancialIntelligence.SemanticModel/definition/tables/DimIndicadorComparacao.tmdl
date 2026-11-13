@@ -1,0 +1,42 @@
+/// Disconnected copy of the indicator list used to pick the second indicator in comparisons and correlations.
+table DimIndicadorComparacao
+	lineageTag: 93a33f4a-1823-42a2-ba87-f58cbdd0470e
+
+	/// Key of the comparison indicator; applied to the fact table with TREATAS.
+	column IndicadorID
+		formatString: 0
+		lineageTag: e78f8c85-662b-4622-9d76-6ece035505ac
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [IndicadorID]
+
+		annotation SummarizationSetBy = User
+
+	/// English name of the comparison indicator.
+	column Name
+		lineageTag: 36a8d076-6733-4853-9eaf-76f8283172be
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Name]
+
+		annotation SummarizationSetBy = User
+
+	/// Thematic group of the comparison indicator.
+	column Category
+		lineageTag: 0a3f68a9-ae14-4ac0-9de0-f727ef9f07dc
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Category]
+
+		annotation SummarizationSetBy = User
+
+	partition DimIndicadorComparacao = calculated
+		mode: import
+		source =
+				SELECTCOLUMNS(
+				    DimIndicador,
+				    "IndicadorID", DimIndicador[IndicadorID],
+				    "Name", DimIndicador[Name],
+				    "Category", DimIndicador[Category]
+				)
+

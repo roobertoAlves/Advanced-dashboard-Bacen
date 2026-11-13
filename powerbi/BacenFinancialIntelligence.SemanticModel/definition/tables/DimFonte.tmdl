@@ -1,0 +1,75 @@
+/// Institutions and systems that publish the indicators.
+table DimFonte
+	lineageTag: 701d4211-07aa-49a4-a1b3-570e7177d4c9
+
+	/// Surrogate key of the source institution.
+	column FonteID
+		dataType: int64
+		formatString: 0
+		lineageTag: 7e341f4f-9c52-481d-bd17-10e4da7707e5
+		summarizeBy: none
+		sourceColumn: FonteID
+
+		annotation SummarizationSetBy = User
+
+	/// Institution that publishes the data.
+	column Institution
+		dataType: string
+		lineageTag: c9f9e26c-e277-475d-bddc-bc43bbaf7013
+		summarizeBy: none
+		sourceColumn: Institution
+
+		annotation SummarizationSetBy = User
+
+	/// System or channel through which the data is distributed.
+	column System
+		dataType: string
+		lineageTag: 31406bad-7991-4f9f-8428-96e3f65ce6a7
+		summarizeBy: none
+		sourceColumn: System
+
+		annotation SummarizationSetBy = User
+
+	/// Address of the data source.
+	column URL
+		dataType: string
+		lineageTag: 22b5e3fb-042b-440e-8a80-9bd3b8eb29d0
+		summarizeBy: none
+		sourceColumn: URL
+
+		annotation SummarizationSetBy = User
+
+	/// License under which the data is published.
+	column License
+		dataType: string
+		lineageTag: 72ddf0a2-0646-4548-8467-727f0eaeb541
+		summarizeBy: none
+		sourceColumn: License
+
+		annotation SummarizationSetBy = User
+
+	partition DimFonte = m
+		mode: import
+		source =
+				let
+				    Fonte = Csv.Document(
+				        File.Contents(pCaminhoSeed & "\dim_fonte.csv"),
+				        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				    ),
+				    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				    Tipada = Table.TransformColumnTypes(
+				        Cabecalho,
+				        {
+				            {"FonteID", Int64.Type},
+				            {"Institution", type text},
+				            {"System", type text},
+				            {"URL", type text},
+				            {"License", type text}
+				        },
+				        "en-US"
+				    )
+				in
+				    Tipada
+
+	annotation PBI_ResultType = Table
+

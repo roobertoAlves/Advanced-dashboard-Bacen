@@ -1,0 +1,17 @@
+relationship 6f51bfb3-7baf-4b2a-bbad-fe9c5f661cdd
+	joinOnDateBehavior: datePartOnly
+	fromColumn: FatoIndicadores.Data
+	toColumn: DimCalendario.Date
+
+relationship 8253d74e-72cb-41a1-84c8-d2d781394aa3
+	fromColumn: FatoIndicadores.IndicadorID
+	toColumn: DimIndicador.IndicadorID
+
+relationship 2e1fb0ad-bb91-4227-8147-c1284620f94b
+	fromColumn: LogIngestao.IndicadorID
+	toColumn: DimIndicador.IndicadorID
+
+relationship 054a47f0-8de0-4df8-ab47-7ea6a535366f
+	fromColumn: DimIndicador.FonteID
+	toColumn: DimFonte.FonteID
+

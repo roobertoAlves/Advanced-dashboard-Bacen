@@ -1,0 +1,100 @@
+/// Ingestion log of the last refresh: source used, row count and last date per indicator.
+table LogIngestao
+	lineageTag: a726ce27-a2fc-4d6f-b0ef-a8934ab724ad
+
+	/// Key of the indicator; relates to DimIndicador.
+	column IndicadorID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: eba24405-5e57-46c9-9281-773a552cfcb6
+		summarizeBy: none
+		sourceColumn: IndicadorID
+
+		annotation SummarizationSetBy = User
+
+	/// English name of the indicator.
+	column Name
+		dataType: string
+		lineageTag: f9fd5375-b85d-4a3a-b8ec-30c755200574
+		summarizeBy: none
+		sourceColumn: Name
+
+		annotation SummarizationSetBy = User
+
+	/// Source used in the last refresh: API, Snapshot or Nenhuma when no rows were loaded.
+	column Origem
+		dataType: string
+		lineageTag: 484e9e9c-ca80-4df4-8878-3032411f9617
+		summarizeBy: none
+		sourceColumn: Origem
+
+		annotation SummarizationSetBy = User
+
+	/// Number of rows loaded for the indicator in the last refresh.
+	column Linhas
+		dataType: int64
+		formatString: 0
+		lineageTag: afa79da4-c9a2-4757-8547-fab9c1ea17a7
+		summarizeBy: none
+		sourceColumn: Linhas
+
+		annotation SummarizationSetBy = User
+
+	/// Latest observation date loaded for the indicator; blank when no rows were loaded.
+	column UltimaData
+		dataType: dateTime
+		formatString: yyyy-MM-dd
+		lineageTag: 1ecbda76-bd1b-4510-aa2a-41bcb68fc03b
+		summarizeBy: none
+		sourceColumn: UltimaData
+
+		annotation SummarizationSetBy = User
+
+	/// Local date and time of the refresh that produced this log.
+	column DataHoraRefresh
+		dataType: dateTime
+		formatString: yyyy-MM-dd HH:mm:ss
+		lineageTag: 4461d306-603f-4205-9078-10692867223a
+		summarizeBy: none
+		sourceColumn: DataHoraRefresh
+
+		annotation SummarizationSetBy = User
+
+	partition LogIngestao = m
+		mode: import
+		source =
+				let
+				    Agrupada = Table.Group(
+				        FatoIndicadores,
+				        {"IndicadorID", "Origem"},
+				        {
+				            {"Linhas", Table.RowCount, Int64.Type},
+				            {"UltimaData", each List.Max([Data]), type date}
+				        }
+				    ),
+				    Indicadores = Table.SelectColumns(DimIndicador, {"IndicadorID", "Name"}),
+				    Juntada = Table.NestedJoin(
+				        Indicadores, {"IndicadorID"},
+				        Agrupada, {"IndicadorID"},
+				        "Fato", JoinKind.LeftOuter
+				    ),
+				    Expandida = Table.ExpandTableColumn(Juntada, "Fato", {"Origem", "Linhas", "UltimaData"}),
+				    SemNulos = Table.TransformColumns(
+				        Expandida,
+				        {
+				            {"Origem", each if _ = null then "Nenhuma" else _, type text},
+				            {"Linhas", each if _ = null then 0 else _, Int64.Type}
+				        }
+				    ),
+				    Tipada = Table.TransformColumnTypes(
+				        SemNulos,
+				        {{"IndicadorID", Int64.Type}, {"Name", type text}, {"UltimaData", type date}}
+				    ),
+				    Ordenada = Table.Sort(Tipada, {{"IndicadorID", Order.Ascending}, {"Origem", Order.Ascending}}),
+				    ComRefresh = Table.AddColumn(Ordenada, "DataHoraRefresh", each DateTime.LocalNow(), type datetime)
+				in
+				    ComRefresh
+
+	annotation PBI_ResultType = Table
+
