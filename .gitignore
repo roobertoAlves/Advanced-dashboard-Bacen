@@ -1,5 +1,9 @@
-# Documentacao local (nao publicada por enquanto)
-docs/
+# Artefatos de processo (nao publicados)
+docs/specs/
+docs/plans/
+docs/fases/
+.superpowers/
+*.bundle
 
 # Power BI
 *.pbix
