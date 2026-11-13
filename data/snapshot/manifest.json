@@ -1,0 +1,112 @@
+{
+  "generated_at": "2026-11-12T22:23:42Z",
+  "start": "2000-01-01",
+  "end": "2026-11-12",
+  "series": {
+    "432": {
+      "rows": 9813,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-01",
+      "last_date": "2026-11-12"
+    },
+    "1178": {
+      "rows": 6747,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-03",
+      "last_date": "2026-11-12"
+    },
+    "4189": {
+      "rows": 323,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-01",
+      "last_date": "2026-11-01"
+    },
+    "4389": {
+      "rows": 6746,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-03",
+      "last_date": "2026-11-11"
+    },
+    "433": {
+      "rows": 322,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-01",
+      "last_date": "2026-10-01"
+    },
+    "13522": {
+      "rows": 322,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-01",
+      "last_date": "2026-10-01"
+    },
+    "189": {
+      "rows": 322,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-01",
+      "last_date": "2026-10-01"
+    },
+    "20539": {
+      "rows": 321,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-01",
+      "last_date": "2026-09-01"
+    },
+    "21082": {
+      "rows": 187,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2011-03-01",
+      "last_date": "2026-09-01"
+    },
+    "20714": {
+      "rows": 187,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2011-03-01",
+      "last_date": "2026-09-01"
+    },
+    "27790": {
+      "rows": 297,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2002-01-01",
+      "last_date": "2026-09-01"
+    },
+    "1835": {
+      "rows": 321,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-01",
+      "last_date": "2026-09-01"
+    },
+    "27805": {
+      "rows": 298,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2001-12-01",
+      "last_date": "2026-09-01"
+    },
+    "1": {
+      "rows": 6747,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-03",
+      "last_date": "2026-11-12"
+    },
+    "3546": {
+      "rows": 322,
+      "dropped_rows": 0,
+      "future_rows": 0,
+      "first_date": "2000-01-01",
+      "last_date": "2026-10-01"
+    }
+  }
+}
