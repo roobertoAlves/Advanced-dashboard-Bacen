@@ -1,0 +1,97 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+// Year-to-date accumulation up to the month of Last Date: compounded for Rate, summed for Flow, percent change versus the previous December for Stock.
+// BLANK for Level series and when any month from January on is missing.
+// formatString: 0.00
+YTD Value =
+VAR _type = SELECTEDVALUE(DimIndicador[ChangeType])
+VAR _last = [Last Date]
+VAR _year = YEAR(_last)
+VAR _month = MONTH(_last)
+VAR _months =
+    CALCULATETABLE(
+        VALUES(DimCalendario[YearMonthKey]),
+        REMOVEFILTERS(DimCalendario),
+        DimCalendario[Year] = _year,
+        DimCalendario[Month] <= _month
+    )
+VAR _values =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+VAR _complete = COUNTROWS(_values) = _month
+VAR _current = [Current Value]
+VAR _decemberKey = (_year - 1) * 100 + 12
+VAR _december =
+    CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _decemberKey)
+RETURN
+    IF(
+        NOT ISBLANK(_last),
+        SWITCH(
+            _type,
+            "Rate", IF(_complete, (PRODUCTX(_values, 1 + DIVIDE([@v], 100)) - 1) * 100),
+            "Flow", IF(_complete, SUMX(_values, [@v])),
+            "Stock",
+                IF(
+                    NOT ISBLANK(_current) && NOT ISBLANK(_december),
+                    DIVIDE(_current - _december, _december) * 100
+                )
+        )
+    )
+
+// Trailing 12-month accumulation ending in the month of Last Date: compounded for Rate, summed for Flow, percent change versus 12 months earlier for Stock.
+// BLANK for Level series (already annualised or accumulated) and when any of the 12 months is missing.
+// formatString: 0.00
+12M Cumulative =
+VAR _type = SELECTEDVALUE(DimIndicador[ChangeType])
+VAR _last = [Last Date]
+VAR _end = EOMONTH(_last, 0)
+VAR _start = EOMONTH(_last, -12) + 1
+VAR _months =
+    CALCULATETABLE(
+        VALUES(DimCalendario[YearMonthKey]),
+        REMOVEFILTERS(DimCalendario),
+        DimCalendario[Date] >= _start,
+        DimCalendario[Date] <= _end
+    )
+VAR _values =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+VAR _complete = COUNTROWS(_values) = 12
+RETURN
+    IF(
+        NOT ISBLANK(_last),
+        SWITCH(
+            _type,
+            "Rate", IF(_complete, (PRODUCTX(_values, 1 + DIVIDE([@v], 100)) - 1) * 100),
+            "Flow", IF(_complete, SUMX(_values, [@v])),
+            "Stock", [YoY Change]
+        )
+    )
+
+// Accumulation over the months of the current period that have data: compounded for Rate, summed for Flow, first-to-last percent change for Stock.
+// BLANK for Level; months without data are skipped, so check Missing Periods for gaps.
+// formatString: 0.00
+Period Cumulative =
+VAR _type = SELECTEDVALUE(DimIndicador[ChangeType])
+VAR _values =
+    FILTER(
+        ADDCOLUMNS(VALUES(DimCalendario[YearMonthKey]), "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+VAR _start = [Period Start Value]
+VAR _end = [Current Value]
+RETURN
+    SWITCH(
+        _type,
+        "Rate", IF(COUNTROWS(_values) > 0, (PRODUCTX(_values, 1 + DIVIDE([@v], 100)) - 1) * 100),
+        "Flow", SUMX(_values, [@v]),
+        "Stock",
+            IF(
+                NOT ISBLANK(_start) && NOT ISBLANK(_end),
+                DIVIDE(_end - _start, _start) * 100
+            )
+    )

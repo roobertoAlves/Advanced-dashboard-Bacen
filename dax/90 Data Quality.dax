@@ -1,0 +1,64 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+// Number of observations loaded in FatoIndicadores for the indicators in context, ignoring the period filter.
+// BLANK means no row was loaded.
+// formatString: #,0
+Rows Loaded =
+CALCULATE(COUNTROWS(FatoIndicadores), REMOVEFILTERS(DimCalendario))
+
+// Number of calendar months without any observation between the first and the last observation of a Monthly indicator, ignoring the period filter.
+// BLANK for Daily indicators (business-day gaps are listed by validation/quality.py) and when several indicators are in context.
+// formatString: #,0
+Missing Periods =
+VAR _periodicity = SELECTEDVALUE(DimIndicador[Periodicity])
+VAR _first = CALCULATE(MIN(FatoIndicadores[Data]), REMOVEFILTERS(DimCalendario))
+VAR _last = CALCULATE(MAX(FatoIndicadores[Data]), REMOVEFILTERS(DimCalendario))
+VAR _span = (YEAR(_last) * 12 + MONTH(_last)) - (YEAR(_first) * 12 + MONTH(_first)) + 1
+VAR _monthsWithData =
+    COUNTROWS(
+        CALCULATETABLE(SUMMARIZE(FatoIndicadores, DimCalendario[YearMonthKey]), REMOVEFILTERS(DimCalendario))
+    )
+RETURN
+    IF(
+        HASONEVALUE(DimIndicador[IndicadorID]) && _periodicity = "Monthly" && NOT ISBLANK(_last),
+        _span - _monthsWithData
+    )
+
+// Calendar days between the last loaded observation (ignoring the period filter) and today.
+// Negative for series published with future dates, such as the Selic target.
+// formatString: #,0
+Days Since Last Observation =
+VAR _last = CALCULATE(MAX(FatoIndicadores[Data]), REMOVEFILTERS(DimCalendario))
+RETURN
+    IF(NOT ISBLANK(_last), INT(TODAY() - _last))
+
+// Origins used in the last refresh for the indicators in context (API or CSV fallback), from LogIngestao.
+// More than one value means part of the series came from the snapshot.
+Source Used =
+CONCATENATEX(DISTINCT(LogIngestao[Origem]), LogIngestao[Origem], ", ", LogIngestao[Origem], ASC)
+
+// Number of indicators in context with no rows loaded or stale data: Daily older than 7 days, Monthly with the last month more than 2 calendar months behind today's month.
+// Mirrors the staleness rule of validation/quality.py.
+// formatString: #,0
+Series With Issues =
+VAR _today = TODAY()
+VAR _todayIndex = YEAR(_today) * 12 + MONTH(_today)
+VAR _issues =
+    FILTER(
+        DimIndicador,
+        VAR _rows = [Rows Loaded]
+        VAR _last = CALCULATE(MAX(FatoIndicadores[Data]), REMOVEFILTERS(DimCalendario))
+        VAR _monthsBehind = _todayIndex - (YEAR(_last) * 12 + MONTH(_last))
+        VAR _daysBehind = INT(_today - _last)
+        RETURN
+            ISBLANK(_rows)
+                || (DimIndicador[Periodicity] = "Monthly" && _monthsBehind > 2)
+                || (DimIndicador[Periodicity] = "Daily" && _daysBehind > 7)
+    )
+RETURN
+    COUNTROWS(_issues) + 0
+
+// Date and time of the latest refresh recorded in LogIngestao for the indicators in context.
+// formatString: yyyy-MM-dd HH:mm
+Last Refresh =
+MAX(LogIngestao[DataHoraRefresh])

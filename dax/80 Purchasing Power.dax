@@ -1,0 +1,15 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+// Purchasing power, in money of the start of the period, of 100 BRL held through the months of the selected period: 100 divided by the compounded monthly IPCA.
+// Only for the monthly IPCA series (SGS 433); BLANK for any other indicator.
+// formatString: 0.00
+Real Value of 100 BRL =
+VAR _code = SELECTEDVALUE(DimIndicador[CodigoSGS])
+VAR _values =
+    FILTER(
+        ADDCOLUMNS(VALUES(DimCalendario[YearMonthKey]), "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+VAR _factor = PRODUCTX(_values, 1 + DIVIDE([@v], 100))
+RETURN
+    IF(_code = 433 && COUNTROWS(_values) > 0, DIVIDE(100, _factor))

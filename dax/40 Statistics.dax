@@ -1,0 +1,163 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+// Highest monthly value from the start of the selected period up to the month of Last Date.
+// formatString: #,0.00
+Historical Max =
+VAR _last = [Last Date]
+VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+VAR _months =
+    FILTER(
+        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+        DimCalendario[YearMonthKey] <= _endKey
+    )
+VAR _history =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+RETURN
+    IF(NOT ISBLANK(_last), MAXX(_history, [@v]))
+
+// Lowest monthly value from the start of the selected period up to the month of Last Date.
+// formatString: #,0.00
+Historical Min =
+VAR _last = [Last Date]
+VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+VAR _months =
+    FILTER(
+        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+        DimCalendario[YearMonthKey] <= _endKey
+    )
+VAR _history =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+RETURN
+    IF(NOT ISBLANK(_last), MINX(_history, [@v]))
+
+// Average of the monthly values from the start of the selected period up to the month of Last Date.
+// Base of Coefficient of Variation and Z-Score.
+// formatString: #,0.00
+Historical Mean =
+VAR _last = [Last Date]
+VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+VAR _months =
+    FILTER(
+        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+        DimCalendario[YearMonthKey] <= _endKey
+    )
+VAR _history =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+RETURN
+    IF(NOT ISBLANK(_last), AVERAGEX(_history, [@v]))
+
+// Sample standard deviation of the monthly values from the start of the selected period up to the month of Last Date.
+// BLANK with fewer than two months.
+// formatString: #,0.00
+Std Dev =
+VAR _last = [Last Date]
+VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+VAR _months =
+    FILTER(
+        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+        DimCalendario[YearMonthKey] <= _endKey
+    )
+VAR _history =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+RETURN
+    IF(NOT ISBLANK(_last) && COUNTROWS(_history) >= 2, STDEVX.S(_history, [@v]))
+
+// Std Dev divided by Historical Mean, in %: dispersion relative to the level of the series.
+// Not meaningful when the mean is close to zero or changes sign.
+// formatString: 0.00
+Coefficient of Variation =
+VAR _std = [Std Dev]
+VAR _mean = [Historical Mean]
+RETURN
+    IF(NOT ISBLANK(_std), DIVIDE(_std, _mean) * 100)
+
+// Number of standard deviations between Current Value and Historical Mean over the history up to Last Date.
+// BLANK when the standard deviation is zero or unavailable.
+// formatString: 0.00
+Z-Score =
+VAR _current = [Current Value]
+VAR _mean = [Historical Mean]
+VAR _std = [Std Dev]
+RETURN
+    IF(
+        NOT ISBLANK(_current) && NOT ISBLANK(_std) && _std <> 0,
+        DIVIDE(_current - _mean, _std)
+    )
+
+// TRUE when the absolute Z-Score of Current Value is above 3.
+// FALSE when the Z-Score cannot be computed; BLANK when there is no current value.
+Is Outlier =
+VAR _current = [Current Value]
+VAR _z = [Z-Score]
+RETURN
+    IF(NOT ISBLANK(_current), ABS(_z) > 3)
+
+// Sample standard deviation of the last 12 month-over-month changes ending in the month of Last Date: changes in p.p. for Rate and Level, in % for Stock and Flow.
+// BLANK unless all 12 changes (13 consecutive months) are available.
+// formatString: 0.00
+Volatility 12M =
+VAR _type = SELECTEDVALUE(DimIndicador[ChangeType])
+VAR _usePct = _type IN {"Stock", "Flow"}
+VAR _last = [Last Date]
+VAR _end = EOMONTH(_last, 0)
+VAR _start = EOMONTH(_last, -12) + 1
+VAR _months =
+    CALCULATETABLE(
+        VALUES(DimCalendario[YearMonthKey]),
+        REMOVEFILTERS(DimCalendario),
+        DimCalendario[Date] >= _start,
+        DimCalendario[Date] <= _end
+    )
+VAR _changes =
+    FILTER(
+        ADDCOLUMNS(
+            _months,
+            "@c",
+                VAR _key = DimCalendario[YearMonthKey]
+                VAR _previousKey = IF(MOD(_key, 100) = 1, _key - 89, _key - 1)
+                VAR _value =
+                    CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _key)
+                VAR _previous =
+                    CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _previousKey)
+                RETURN
+                    IF(
+                        NOT ISBLANK(_value) && NOT ISBLANK(_previous),
+                        IF(_usePct, DIVIDE(_value - _previous, _previous) * 100, _value - _previous)
+                    )
+        ),
+        NOT ISBLANK([@c])
+    )
+RETURN
+    IF(
+        NOT ISBLANK(_last) && NOT ISBLANK(_type) && COUNTROWS(_changes) = 12,
+        STDEVX.S(_changes, [@c])
+    )
+
+// Average of Volatility 12M over the months of the current context (for example a year or the selected period).
+// Basis of Instability Rank and Narrative Volatility.
+// formatString: 0.00
+Avg Volatility 12M =
+AVERAGEX(VALUES(DimCalendario[YearMonthKey]), [Volatility 12M])
+
+// Rank of each year of the selected period by its average Volatility 12M; 1 is the most unstable year.
+// Use it with DimCalendario[Year] on the axis.
+// formatString: 0
+Instability Rank =
+VAR _current = [Avg Volatility 12M]
+RETURN
+    IF(
+        NOT ISBLANK(_current),
+        RANKX(ALLSELECTED(DimCalendario[Year]), [Avg Volatility 12M], _current, DESC, Skip)
+    )

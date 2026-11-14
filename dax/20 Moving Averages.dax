@@ -1,0 +1,67 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+// Average of the last 3 monthly values ending in the month of Last Date, ignoring the period filter.
+// BLANK when any of the 3 months has no value.
+// formatString: #,0.00
+MA 3M =
+VAR _last = [Last Date]
+VAR _end = EOMONTH(_last, 0)
+VAR _start = EOMONTH(_last, -3) + 1
+VAR _months =
+    CALCULATETABLE(
+        VALUES(DimCalendario[YearMonthKey]),
+        REMOVEFILTERS(DimCalendario),
+        DimCalendario[Date] >= _start,
+        DimCalendario[Date] <= _end
+    )
+VAR _values =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+RETURN
+    IF(NOT ISBLANK(_last) && COUNTROWS(_values) = 3, AVERAGEX(_values, [@v]))
+
+// Average of the last 6 monthly values ending in the month of Last Date, ignoring the period filter.
+// BLANK when any of the 6 months has no value.
+// formatString: #,0.00
+MA 6M =
+VAR _last = [Last Date]
+VAR _end = EOMONTH(_last, 0)
+VAR _start = EOMONTH(_last, -6) + 1
+VAR _months =
+    CALCULATETABLE(
+        VALUES(DimCalendario[YearMonthKey]),
+        REMOVEFILTERS(DimCalendario),
+        DimCalendario[Date] >= _start,
+        DimCalendario[Date] <= _end
+    )
+VAR _values =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+RETURN
+    IF(NOT ISBLANK(_last) && COUNTROWS(_values) = 6, AVERAGEX(_values, [@v]))
+
+// Average of the last 12 monthly values ending in the month of Last Date, ignoring the period filter.
+// BLANK when any of the 12 months has no value.
+// formatString: #,0.00
+MA 12M =
+VAR _last = [Last Date]
+VAR _end = EOMONTH(_last, 0)
+VAR _start = EOMONTH(_last, -12) + 1
+VAR _months =
+    CALCULATETABLE(
+        VALUES(DimCalendario[YearMonthKey]),
+        REMOVEFILTERS(DimCalendario),
+        DimCalendario[Date] >= _start,
+        DimCalendario[Date] <= _end
+    )
+VAR _values =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+RETURN
+    IF(NOT ISBLANK(_last) && COUNTROWS(_values) = 12, AVERAGEX(_values, [@v]))

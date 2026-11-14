@@ -1,0 +1,57 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+// Sentence describing how the indicator moved between the first and the last month of the period, e.g. "Selic target rose 2.50 p.p. between Jan 2024 and Dec 2024 (10.50 to 13.00)".
+// BLANK unless exactly one indicator with data is in context.
+Narrative Change =
+VAR _name = SELECTEDVALUE(DimIndicador[Name])
+VAR _comparison = [Period Comparison]
+VAR _change = ROUND(_comparison, 2)
+VAR _unit = [Change Unit]
+VAR _startValue = [Period Start Value]
+VAR _endValue = [Current Value]
+VAR _first = [First Date]
+VAR _last = [Last Date]
+VAR _verb =
+    SWITCH(TRUE(), _change > 0, " rose ", _change < 0, " fell ", " was unchanged ")
+VAR _amount = IF(_change <> 0, FORMAT(ABS(_change), "0.00") & " " & _unit & " ")
+RETURN
+    IF(
+        NOT ISBLANK(_name) && NOT ISBLANK(_comparison),
+        _name & _verb & _amount & "between " & FORMAT(_first, "MMM yyyy") & " and " & FORMAT(_last, "MMM yyyy")
+            & " (" & FORMAT(_startValue, "#,0.00") & " to " & FORMAT(_endValue, "#,0.00") & ")"
+    )
+
+// Sentence comparing Current Value with MA 12M (above, below or in line with the 12-month average), gap in p.p. for Rate and Level and in % for Stock and Flow.
+// BLANK when the 12-month average is not available.
+Narrative Trend =
+VAR _name = SELECTEDVALUE(DimIndicador[Name])
+VAR _current = [Current Value]
+VAR _average = [MA 12M]
+VAR _unit = [Change Unit]
+VAR _gap =
+    ROUND(IF(_unit = "%", DIVIDE(_current - _average, _average) * 100, _current - _average), 2)
+VAR _position =
+    SWITCH(TRUE(), _gap > 0, "above", _gap < 0, "below", "in line with")
+RETURN
+    IF(
+        NOT ISBLANK(_name) && NOT ISBLANK(_current) && NOT ISBLANK(_average),
+        _name & " is " & _position & " its 12-month average"
+            & IF(_gap <> 0, " by " & FORMAT(ABS(_gap), "0.00") & " " & _unit)
+            & " (" & FORMAT(_current, "#,0.00") & " vs " & FORMAT(_average, "#,0.00") & ")"
+    )
+
+// Sentence comparing Volatility 12M with its average over the selected period (above, below or equal to the historical average).
+// BLANK when either volatility is not available.
+Narrative Volatility =
+VAR _name = SELECTEDVALUE(DimIndicador[Name])
+VAR _volatility = [Volatility 12M]
+VAR _average = CALCULATE([Avg Volatility 12M], ALLSELECTED(DimCalendario))
+VAR _unit = [Change Unit]
+VAR _position =
+    SWITCH(TRUE(), _volatility > _average, "above", _volatility < _average, "below", "equal to")
+RETURN
+    IF(
+        NOT ISBLANK(_name) && NOT ISBLANK(_volatility) && NOT ISBLANK(_average),
+        "12-month volatility of " & _name & " (" & FORMAT(_volatility, "0.00") & " " & _unit & ") is "
+            & _position & " its historical average for the period (" & FORMAT(_average, "0.00") & " " & _unit & ")"
+    )

@@ -1,0 +1,77 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+// Monthly Value of the indicator selected in DimIndicadorComparacao, in the current period context.
+// BLANK unless exactly one comparison indicator is selected.
+// formatString: #,0.00
+Comparison Value =
+CALCULATE(
+    [Monthly Value],
+    REMOVEFILTERS(DimIndicador),
+    TREATAS(VALUES(DimIndicadorComparacao[IndicadorID]), DimIndicador[IndicadorID])
+)
+
+// Pearson correlation between the monthly values of the indicator in context and of the comparison indicator, over the months of the period where both exist.
+// BLANK with fewer than 3 pairs or no variance; correlation does not imply causation.
+// formatString: 0.0000
+Pearson Correlation =
+VAR _comparison = TREATAS(VALUES(DimIndicadorComparacao[IndicadorID]), DimIndicador[IndicadorID])
+VAR _pairs =
+    FILTER(
+        ADDCOLUMNS(
+            VALUES(DimCalendario[YearMonthKey]),
+            "@x", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey])),
+            "@y",
+                CALCULATE(
+                    [Monthly Value],
+                    ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]),
+                    REMOVEFILTERS(DimIndicador),
+                    _comparison
+                )
+        ),
+        NOT ISBLANK([@x]) && NOT ISBLANK([@y])
+    )
+VAR _n = COUNTROWS(_pairs)
+VAR _meanX = AVERAGEX(_pairs, [@x])
+VAR _meanY = AVERAGEX(_pairs, [@y])
+VAR _sxy = SUMX(_pairs, ([@x] - _meanX) * ([@y] - _meanY))
+VAR _sxx = SUMX(_pairs, ([@x] - _meanX) ^ 2)
+VAR _syy = SUMX(_pairs, ([@y] - _meanY) ^ 2)
+VAR _r = DIVIDE(_sxy, SQRT(_sxx * _syy))
+RETURN
+    IF(_n >= 3 && _sxx > 0 && _syy > 0, MAX(-1, MIN(1, _r)))
+
+// Number of months of the period where both the indicator in context and the comparison indicator have a value.
+// Sample size behind Pearson Correlation.
+// formatString: #,0
+Correlation Pairs =
+VAR _comparison = TREATAS(VALUES(DimIndicadorComparacao[IndicadorID]), DimIndicador[IndicadorID])
+VAR _pairs =
+    FILTER(
+        ADDCOLUMNS(
+            VALUES(DimCalendario[YearMonthKey]),
+            "@x", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey])),
+            "@y",
+                CALCULATE(
+                    [Monthly Value],
+                    ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]),
+                    REMOVEFILTERS(DimIndicador),
+                    _comparison
+                )
+        ),
+        NOT ISBLANK([@x]) && NOT ISBLANK([@y])
+    )
+VAR _n = COUNTROWS(_pairs)
+RETURN
+    _n
+
+// Warning text shown when the correlation rests on fewer than 24 overlapping months.
+// BLANK when the sample is large enough or no pair of indicators is selected.
+Correlation Warning =
+VAR _n = [Correlation Pairs]
+RETURN
+    IF(
+        HASONEVALUE(DimIndicador[IndicadorID])
+            && HASONEVALUE(DimIndicadorComparacao[IndicadorID])
+            && COALESCE(_n, 0) < 24,
+        "Fewer than 24 overlapping months"
+    )

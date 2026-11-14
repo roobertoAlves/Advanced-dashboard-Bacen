@@ -1,6 +1,92 @@
 // Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
 
+// Last date with an observation in the current filter context (indicator and period).
+// It anchors every current-value measure and never depends on TODAY().
+// formatString: yyyy-MM-dd
+Last Date =
+MAX(FatoIndicadores[Data])
+
+// First date with an observation in the current filter context (indicator and period).
+// Used as the start of period comparisons and narratives.
+// formatString: yyyy-MM-dd
+First Date =
+MIN(FatoIndicadores[Data])
+
+// Monthly value of the indicator in the calendar month of Last Date (month grain, not the day).
+// The whole month is used even when the period filter ends mid-month.
+// formatString: #,0.00
+Current Value =
+VAR _last = [Last Date]
+VAR _key = YEAR(_last) * 100 + MONTH(_last)
+RETURN
+    IF(
+        NOT ISBLANK(_last),
+        CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _key)
+    )
+
+// Monthly value of the indicator in the calendar month before the month of Last Date.
+// BLANK when that month has no observation.
+// formatString: #,0.00
+Previous Value =
+VAR _last = [Last Date]
+VAR _previous = EDATE(_last, -1)
+VAR _key = YEAR(_previous) * 100 + MONTH(_previous)
+RETURN
+    IF(
+        NOT ISBLANK(_last),
+        CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _key)
+    )
+
 // Number of rows of FatoIndicadores in the current filter context.
 // formatString: #,0
 Record Count =
 COUNTROWS(FatoIndicadores)
+
+// ChangeType of the indicator in context (Rate, Level, Stock or Flow); BLANK when several types are in context.
+// It decides how changes, accumulations and volatility are computed.
+Selected Change Type =
+SELECTEDVALUE(DimIndicador[ChangeType])
+
+// AggregationType of the indicator in context (Last, Average or Sum) used to turn observations into monthly values.
+// BLANK when several aggregation types are in context.
+Selected Aggregation =
+SELECTEDVALUE(DimIndicador[AggregationType])
+
+// Value of one indicator in the current context aggregated by its AggregationType: last non-blank observation, average or sum.
+// Read it in a month context; BLANK unless exactly one indicator is in context.
+// formatString: #,0.00
+Monthly Value =
+VAR _aggregation = SELECTEDVALUE(DimIndicador[AggregationType])
+RETURN
+    IF(
+        HASONEVALUE(DimIndicador[IndicadorID]),
+        SWITCH(
+            _aggregation,
+            "Last", LASTNONBLANKVALUE(FatoIndicadores[Data], SUM(FatoIndicadores[Valor])),
+            "Average", AVERAGE(FatoIndicadores[Valor]),
+            "Sum", SUM(FatoIndicadores[Valor])
+        )
+    )
+
+// TRUE when the month of Last Date is closed: for Daily series no business day of DimCalendario remains after Last Date in that month; for Monthly series the month has a value.
+// Heuristic: holidays outside the calendar's fixed list can make a closed month look incomplete.
+Is Complete Period =
+VAR _last = [Last Date]
+VAR _monthEnd = EOMONTH(_last, 0)
+VAR _periodicity = SELECTEDVALUE(DimIndicador[Periodicity])
+VAR _businessDaysLeft =
+    CALCULATE(
+        COUNTROWS(DimCalendario),
+        REMOVEFILTERS(DimCalendario),
+        DimCalendario[Date] > _last,
+        DimCalendario[Date] <= _monthEnd,
+        DimCalendario[IsBusinessDay] = TRUE()
+    )
+RETURN
+    SWITCH(
+        TRUE(),
+        ISBLANK(_last), BLANK(),
+        _periodicity = "Monthly", NOT ISBLANK([Current Value]),
+        _periodicity = "Daily", ISBLANK(_businessDaysLeft),
+        BLANK()
+    )

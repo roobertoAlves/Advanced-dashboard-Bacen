@@ -1,0 +1,92 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+// Current Value minus Previous Value, in the unit of the series (percentage points for Rate and Level).
+// BLANK when either month has no value.
+// formatString: #,0.00
+Abs Change =
+VAR _current = [Current Value]
+VAR _previous = [Previous Value]
+RETURN
+    IF(NOT ISBLANK(_current) && NOT ISBLANK(_previous), _current - _previous)
+
+// Percent change of Current Value over Previous Value, in % (the data is already in % units, so no % format is applied).
+// For Rate and Level series prefer Abs Change (p.p.); see Change Unit.
+// formatString: 0.00
+Pct Change =
+VAR _current = [Current Value]
+VAR _previous = [Previous Value]
+RETURN
+    IF(
+        NOT ISBLANK(_current) && NOT ISBLANK(_previous),
+        DIVIDE(_current - _previous, _previous) * 100
+    )
+
+// Month-over-month percent change: monthly value of the month of Last Date versus the month before.
+// Same definition as Pct Change at month grain; BLANK when either month is missing or the base is zero.
+// formatString: 0.00
+MoM Change =
+VAR _current = [Current Value]
+VAR _previous = [Previous Value]
+RETURN
+    IF(
+        NOT ISBLANK(_current) && NOT ISBLANK(_previous),
+        DIVIDE(_current - _previous, _previous) * 100
+    )
+
+// Year-over-year percent change: monthly value of the month of Last Date versus the same month 12 months earlier.
+// BLANK when either month is missing or the base is zero.
+// formatString: 0.00
+YoY Change =
+VAR _last = [Last Date]
+VAR _current = [Current Value]
+VAR _baseDate = EDATE(_last, -12)
+VAR _baseKey = YEAR(_baseDate) * 100 + MONTH(_baseDate)
+VAR _base =
+    CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _baseKey)
+RETURN
+    IF(
+        NOT ISBLANK(_current) && NOT ISBLANK(_base),
+        DIVIDE(_current - _base, _base) * 100
+    )
+
+// Monthly value in the calendar month of First Date, the first observation of the current period.
+// Start point of Period Comparison and Narrative Change.
+// formatString: #,0.00
+Period Start Value =
+VAR _first = [First Date]
+VAR _key = YEAR(_first) * 100 + MONTH(_first)
+RETURN
+    IF(
+        NOT ISBLANK(_first),
+        CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _key)
+    )
+
+// Change between the first and the last monthly value of the selected period: absolute (p.p.) for Rate and Level, percent for Stock and Flow.
+// Read it together with Change Unit.
+// formatString: 0.00
+Period Comparison =
+VAR _type = SELECTEDVALUE(DimIndicador[ChangeType])
+VAR _start = [Period Start Value]
+VAR _end = [Current Value]
+RETURN
+    IF(
+        NOT ISBLANK(_start) && NOT ISBLANK(_end),
+        SWITCH(
+            _type,
+            "Rate", _end - _start,
+            "Level", _end - _start,
+            "Stock", DIVIDE(_end - _start, _start) * 100,
+            "Flow", DIVIDE(_end - _start, _start) * 100
+        )
+    )
+
+// Unit in which changes of the indicator should be read: p.p. for Rate and Level, % for Stock and Flow.
+// Used as a label next to Period Comparison and in the narratives.
+Change Unit =
+SWITCH(
+    SELECTEDVALUE(DimIndicador[ChangeType]),
+    "Rate", "p.p.",
+    "Level", "p.p.",
+    "Stock", "%",
+    "Flow", "%"
+)

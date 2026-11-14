@@ -1,11 +1,829 @@
 table _Measures
 	lineageTag: 21a14797-9e62-4d63-9957-b47156ed5f12
 
+	/// Last date with an observation in the current filter context (indicator and period).
+	/// It anchors every current-value measure and never depends on TODAY().
+	measure 'Last Date' = MAX(FatoIndicadores[Data])
+		formatString: yyyy-MM-dd
+		displayFolder: 00 Base
+		lineageTag: 06ccccc3-8b71-4348-a926-38f74104cb3a
+
+	/// First date with an observation in the current filter context (indicator and period).
+	/// Used as the start of period comparisons and narratives.
+	measure 'First Date' = MIN(FatoIndicadores[Data])
+		formatString: yyyy-MM-dd
+		displayFolder: 00 Base
+		lineageTag: 9b464037-03b1-4631-b763-629992dd8ac1
+
+	/// Monthly value of the indicator in the calendar month of Last Date (month grain, not the day).
+	/// The whole month is used even when the period filter ends mid-month.
+	measure 'Current Value' =
+			VAR _last = [Last Date]
+			VAR _key = YEAR(_last) * 100 + MONTH(_last)
+			RETURN
+			    IF(
+			        NOT ISBLANK(_last),
+			        CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _key)
+			    )
+		formatString: #,0.00
+		displayFolder: 00 Base
+		lineageTag: cd389f50-6692-4a7f-9bc2-43c9d3f62222
+
+	/// Monthly value of the indicator in the calendar month before the month of Last Date.
+	/// BLANK when that month has no observation.
+	measure 'Previous Value' =
+			VAR _last = [Last Date]
+			VAR _previous = EDATE(_last, -1)
+			VAR _key = YEAR(_previous) * 100 + MONTH(_previous)
+			RETURN
+			    IF(
+			        NOT ISBLANK(_last),
+			        CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _key)
+			    )
+		formatString: #,0.00
+		displayFolder: 00 Base
+		lineageTag: 28f3ec8a-2441-4fee-a537-15fd00104c12
+
 	/// Number of rows of FatoIndicadores in the current filter context.
 	measure 'Record Count' = COUNTROWS(FatoIndicadores)
 		formatString: #,0
 		displayFolder: 00 Base
 		lineageTag: 2d5c6a33-a46c-45cc-81d4-58fbcd3c5447
+
+	/// ChangeType of the indicator in context (Rate, Level, Stock or Flow); BLANK when several types are in context.
+	/// It decides how changes, accumulations and volatility are computed.
+	measure 'Selected Change Type' = SELECTEDVALUE(DimIndicador[ChangeType])
+		displayFolder: 00 Base
+		lineageTag: 6b9a565e-b31f-48e6-bc58-e9feb3afa271
+
+	/// AggregationType of the indicator in context (Last, Average or Sum) used to turn observations into monthly values.
+	/// BLANK when several aggregation types are in context.
+	measure 'Selected Aggregation' = SELECTEDVALUE(DimIndicador[AggregationType])
+		displayFolder: 00 Base
+		lineageTag: 9139b884-09aa-49b5-afa8-f24304a91330
+
+	/// Value of one indicator in the current context aggregated by its AggregationType: last non-blank observation, average or sum.
+	/// Read it in a month context; BLANK unless exactly one indicator is in context.
+	measure 'Monthly Value' =
+			VAR _aggregation = SELECTEDVALUE(DimIndicador[AggregationType])
+			RETURN
+			    IF(
+			        HASONEVALUE(DimIndicador[IndicadorID]),
+			        SWITCH(
+			            _aggregation,
+			            "Last", LASTNONBLANKVALUE(FatoIndicadores[Data], SUM(FatoIndicadores[Valor])),
+			            "Average", AVERAGE(FatoIndicadores[Valor]),
+			            "Sum", SUM(FatoIndicadores[Valor])
+			        )
+			    )
+		formatString: #,0.00
+		displayFolder: 00 Base
+		lineageTag: edcb4193-aae3-4441-aee7-54253a990905
+
+	/// TRUE when the month of Last Date is closed: for Daily series no business day of DimCalendario remains after Last Date in that month; for Monthly series the month has a value.
+	/// Heuristic: holidays outside the calendar's fixed list can make a closed month look incomplete.
+	measure 'Is Complete Period' =
+			VAR _last = [Last Date]
+			VAR _monthEnd = EOMONTH(_last, 0)
+			VAR _periodicity = SELECTEDVALUE(DimIndicador[Periodicity])
+			VAR _businessDaysLeft =
+			    CALCULATE(
+			        COUNTROWS(DimCalendario),
+			        REMOVEFILTERS(DimCalendario),
+			        DimCalendario[Date] > _last,
+			        DimCalendario[Date] <= _monthEnd,
+			        DimCalendario[IsBusinessDay] = TRUE()
+			    )
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK(_last), BLANK(),
+			        _periodicity = "Monthly", NOT ISBLANK([Current Value]),
+			        _periodicity = "Daily", ISBLANK(_businessDaysLeft),
+			        BLANK()
+			    )
+		displayFolder: 00 Base
+		lineageTag: a69907ac-b53c-4b31-a92d-d3dd7b532bd5
+
+	/// Current Value minus Previous Value, in the unit of the series (percentage points for Rate and Level).
+	/// BLANK when either month has no value.
+	measure 'Abs Change' =
+			VAR _current = [Current Value]
+			VAR _previous = [Previous Value]
+			RETURN
+			    IF(NOT ISBLANK(_current) && NOT ISBLANK(_previous), _current - _previous)
+		formatString: #,0.00
+		displayFolder: 10 Change
+		lineageTag: cdc848d8-3400-4f95-911a-82a6e573cda2
+
+	/// Percent change of Current Value over Previous Value, in % (the data is already in % units, so no % format is applied).
+	/// For Rate and Level series prefer Abs Change (p.p.); see Change Unit.
+	measure 'Pct Change' =
+			VAR _current = [Current Value]
+			VAR _previous = [Previous Value]
+			RETURN
+			    IF(
+			        NOT ISBLANK(_current) && NOT ISBLANK(_previous),
+			        DIVIDE(_current - _previous, _previous) * 100
+			    )
+		formatString: 0.00
+		displayFolder: 10 Change
+		lineageTag: 85c21f51-5d74-4ea6-8c41-e9ea46f69c09
+
+	/// Month-over-month percent change: monthly value of the month of Last Date versus the month before.
+	/// Same definition as Pct Change at month grain; BLANK when either month is missing or the base is zero.
+	measure 'MoM Change' =
+			VAR _current = [Current Value]
+			VAR _previous = [Previous Value]
+			RETURN
+			    IF(
+			        NOT ISBLANK(_current) && NOT ISBLANK(_previous),
+			        DIVIDE(_current - _previous, _previous) * 100
+			    )
+		formatString: 0.00
+		displayFolder: 10 Change
+		lineageTag: 8e974d56-10a2-405a-94c2-51cd6df76dcf
+
+	/// Year-over-year percent change: monthly value of the month of Last Date versus the same month 12 months earlier.
+	/// BLANK when either month is missing or the base is zero.
+	measure 'YoY Change' =
+			VAR _last = [Last Date]
+			VAR _current = [Current Value]
+			VAR _baseDate = EDATE(_last, -12)
+			VAR _baseKey = YEAR(_baseDate) * 100 + MONTH(_baseDate)
+			VAR _base =
+			    CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _baseKey)
+			RETURN
+			    IF(
+			        NOT ISBLANK(_current) && NOT ISBLANK(_base),
+			        DIVIDE(_current - _base, _base) * 100
+			    )
+		formatString: 0.00
+		displayFolder: 10 Change
+		lineageTag: 1b19bd8a-4c01-46d7-b388-4fca74fc590f
+
+	/// Monthly value in the calendar month of First Date, the first observation of the current period.
+	/// Start point of Period Comparison and Narrative Change.
+	measure 'Period Start Value' =
+			VAR _first = [First Date]
+			VAR _key = YEAR(_first) * 100 + MONTH(_first)
+			RETURN
+			    IF(
+			        NOT ISBLANK(_first),
+			        CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _key)
+			    )
+		formatString: #,0.00
+		displayFolder: 10 Change
+		lineageTag: f280e037-5787-4662-9fae-34a11efff95c
+
+	/// Change between the first and the last monthly value of the selected period: absolute (p.p.) for Rate and Level, percent for Stock and Flow.
+	/// Read it together with Change Unit.
+	measure 'Period Comparison' =
+			VAR _type = SELECTEDVALUE(DimIndicador[ChangeType])
+			VAR _start = [Period Start Value]
+			VAR _end = [Current Value]
+			RETURN
+			    IF(
+			        NOT ISBLANK(_start) && NOT ISBLANK(_end),
+			        SWITCH(
+			            _type,
+			            "Rate", _end - _start,
+			            "Level", _end - _start,
+			            "Stock", DIVIDE(_end - _start, _start) * 100,
+			            "Flow", DIVIDE(_end - _start, _start) * 100
+			        )
+			    )
+		formatString: 0.00
+		displayFolder: 10 Change
+		lineageTag: 741c1b34-4376-4fa6-a407-4a1bd18fe57f
+
+	/// Unit in which changes of the indicator should be read: p.p. for Rate and Level, % for Stock and Flow.
+	/// Used as a label next to Period Comparison and in the narratives.
+	measure 'Change Unit' =
+			SWITCH(
+			    SELECTEDVALUE(DimIndicador[ChangeType]),
+			    "Rate", "p.p.",
+			    "Level", "p.p.",
+			    "Stock", "%",
+			    "Flow", "%"
+			)
+		displayFolder: 10 Change
+		lineageTag: 41773157-b061-476d-b59d-be27e1cc55c9
+
+	/// Average of the last 3 monthly values ending in the month of Last Date, ignoring the period filter.
+	/// BLANK when any of the 3 months has no value.
+	measure 'MA 3M' =
+			VAR _last = [Last Date]
+			VAR _end = EOMONTH(_last, 0)
+			VAR _start = EOMONTH(_last, -3) + 1
+			VAR _months =
+			    CALCULATETABLE(
+			        VALUES(DimCalendario[YearMonthKey]),
+			        REMOVEFILTERS(DimCalendario),
+			        DimCalendario[Date] >= _start,
+			        DimCalendario[Date] <= _end
+			    )
+			VAR _values =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			RETURN
+			    IF(NOT ISBLANK(_last) && COUNTROWS(_values) = 3, AVERAGEX(_values, [@v]))
+		formatString: #,0.00
+		displayFolder: 20 Moving Averages
+		lineageTag: b80c06b9-4ee1-4a99-b229-b4a44f7e1768
+
+	/// Average of the last 6 monthly values ending in the month of Last Date, ignoring the period filter.
+	/// BLANK when any of the 6 months has no value.
+	measure 'MA 6M' =
+			VAR _last = [Last Date]
+			VAR _end = EOMONTH(_last, 0)
+			VAR _start = EOMONTH(_last, -6) + 1
+			VAR _months =
+			    CALCULATETABLE(
+			        VALUES(DimCalendario[YearMonthKey]),
+			        REMOVEFILTERS(DimCalendario),
+			        DimCalendario[Date] >= _start,
+			        DimCalendario[Date] <= _end
+			    )
+			VAR _values =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			RETURN
+			    IF(NOT ISBLANK(_last) && COUNTROWS(_values) = 6, AVERAGEX(_values, [@v]))
+		formatString: #,0.00
+		displayFolder: 20 Moving Averages
+		lineageTag: 634c3eee-c920-445f-a433-ceeef0b238ea
+
+	/// Average of the last 12 monthly values ending in the month of Last Date, ignoring the period filter.
+	/// BLANK when any of the 12 months has no value.
+	measure 'MA 12M' =
+			VAR _last = [Last Date]
+			VAR _end = EOMONTH(_last, 0)
+			VAR _start = EOMONTH(_last, -12) + 1
+			VAR _months =
+			    CALCULATETABLE(
+			        VALUES(DimCalendario[YearMonthKey]),
+			        REMOVEFILTERS(DimCalendario),
+			        DimCalendario[Date] >= _start,
+			        DimCalendario[Date] <= _end
+			    )
+			VAR _values =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			RETURN
+			    IF(NOT ISBLANK(_last) && COUNTROWS(_values) = 12, AVERAGEX(_values, [@v]))
+		formatString: #,0.00
+		displayFolder: 20 Moving Averages
+		lineageTag: 41a01e31-560f-4f0f-bf3a-a4170e98dd8b
+
+	/// Year-to-date accumulation up to the month of Last Date: compounded for Rate, summed for Flow, percent change versus the previous December for Stock.
+	/// BLANK for Level series and when any month from January on is missing.
+	measure 'YTD Value' =
+			VAR _type = SELECTEDVALUE(DimIndicador[ChangeType])
+			VAR _last = [Last Date]
+			VAR _year = YEAR(_last)
+			VAR _month = MONTH(_last)
+			VAR _months =
+			    CALCULATETABLE(
+			        VALUES(DimCalendario[YearMonthKey]),
+			        REMOVEFILTERS(DimCalendario),
+			        DimCalendario[Year] = _year,
+			        DimCalendario[Month] <= _month
+			    )
+			VAR _values =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			VAR _complete = COUNTROWS(_values) = _month
+			VAR _current = [Current Value]
+			VAR _decemberKey = (_year - 1) * 100 + 12
+			VAR _december =
+			    CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _decemberKey)
+			RETURN
+			    IF(
+			        NOT ISBLANK(_last),
+			        SWITCH(
+			            _type,
+			            "Rate", IF(_complete, (PRODUCTX(_values, 1 + DIVIDE([@v], 100)) - 1) * 100),
+			            "Flow", IF(_complete, SUMX(_values, [@v])),
+			            "Stock",
+			                IF(
+			                    NOT ISBLANK(_current) && NOT ISBLANK(_december),
+			                    DIVIDE(_current - _december, _december) * 100
+			                )
+			        )
+			    )
+		formatString: 0.00
+		displayFolder: 30 Cumulative
+		lineageTag: ff7fcc2c-4553-48ee-8166-b9cee15b3325
+
+	/// Trailing 12-month accumulation ending in the month of Last Date: compounded for Rate, summed for Flow, percent change versus 12 months earlier for Stock.
+	/// BLANK for Level series (already annualised or accumulated) and when any of the 12 months is missing.
+	measure '12M Cumulative' =
+			VAR _type = SELECTEDVALUE(DimIndicador[ChangeType])
+			VAR _last = [Last Date]
+			VAR _end = EOMONTH(_last, 0)
+			VAR _start = EOMONTH(_last, -12) + 1
+			VAR _months =
+			    CALCULATETABLE(
+			        VALUES(DimCalendario[YearMonthKey]),
+			        REMOVEFILTERS(DimCalendario),
+			        DimCalendario[Date] >= _start,
+			        DimCalendario[Date] <= _end
+			    )
+			VAR _values =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			VAR _complete = COUNTROWS(_values) = 12
+			RETURN
+			    IF(
+			        NOT ISBLANK(_last),
+			        SWITCH(
+			            _type,
+			            "Rate", IF(_complete, (PRODUCTX(_values, 1 + DIVIDE([@v], 100)) - 1) * 100),
+			            "Flow", IF(_complete, SUMX(_values, [@v])),
+			            "Stock", [YoY Change]
+			        )
+			    )
+		formatString: 0.00
+		displayFolder: 30 Cumulative
+		lineageTag: f783ef53-553a-498a-8a5c-65c12f0c5760
+
+	/// Accumulation over the months of the current period that have data: compounded for Rate, summed for Flow, first-to-last percent change for Stock.
+	/// BLANK for Level; months without data are skipped, so check Missing Periods for gaps.
+	measure 'Period Cumulative' =
+			VAR _type = SELECTEDVALUE(DimIndicador[ChangeType])
+			VAR _values =
+			    FILTER(
+			        ADDCOLUMNS(VALUES(DimCalendario[YearMonthKey]), "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			VAR _start = [Period Start Value]
+			VAR _end = [Current Value]
+			RETURN
+			    SWITCH(
+			        _type,
+			        "Rate", IF(COUNTROWS(_values) > 0, (PRODUCTX(_values, 1 + DIVIDE([@v], 100)) - 1) * 100),
+			        "Flow", SUMX(_values, [@v]),
+			        "Stock",
+			            IF(
+			                NOT ISBLANK(_start) && NOT ISBLANK(_end),
+			                DIVIDE(_end - _start, _start) * 100
+			            )
+			    )
+		formatString: 0.00
+		displayFolder: 30 Cumulative
+		lineageTag: 9d16fed1-f6f5-4929-9513-2d5350f4dd7c
+
+	/// Highest monthly value from the start of the selected period up to the month of Last Date.
+	measure 'Historical Max' =
+			VAR _last = [Last Date]
+			VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+			VAR _months =
+			    FILTER(
+			        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+			        DimCalendario[YearMonthKey] <= _endKey
+			    )
+			VAR _history =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			RETURN
+			    IF(NOT ISBLANK(_last), MAXX(_history, [@v]))
+		formatString: #,0.00
+		displayFolder: 40 Statistics
+		lineageTag: 17022ea8-eb25-46f3-b390-6fbc9e7b7643
+
+	/// Lowest monthly value from the start of the selected period up to the month of Last Date.
+	measure 'Historical Min' =
+			VAR _last = [Last Date]
+			VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+			VAR _months =
+			    FILTER(
+			        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+			        DimCalendario[YearMonthKey] <= _endKey
+			    )
+			VAR _history =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			RETURN
+			    IF(NOT ISBLANK(_last), MINX(_history, [@v]))
+		formatString: #,0.00
+		displayFolder: 40 Statistics
+		lineageTag: b64da24d-75cc-4c3f-bf35-d72eb4bfe982
+
+	/// Average of the monthly values from the start of the selected period up to the month of Last Date.
+	/// Base of Coefficient of Variation and Z-Score.
+	measure 'Historical Mean' =
+			VAR _last = [Last Date]
+			VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+			VAR _months =
+			    FILTER(
+			        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+			        DimCalendario[YearMonthKey] <= _endKey
+			    )
+			VAR _history =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			RETURN
+			    IF(NOT ISBLANK(_last), AVERAGEX(_history, [@v]))
+		formatString: #,0.00
+		displayFolder: 40 Statistics
+		lineageTag: 40f68c20-af07-4017-ba77-d3ff8b4a7a34
+
+	/// Sample standard deviation of the monthly values from the start of the selected period up to the month of Last Date.
+	/// BLANK with fewer than two months.
+	measure 'Std Dev' =
+			VAR _last = [Last Date]
+			VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+			VAR _months =
+			    FILTER(
+			        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+			        DimCalendario[YearMonthKey] <= _endKey
+			    )
+			VAR _history =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			RETURN
+			    IF(NOT ISBLANK(_last) && COUNTROWS(_history) >= 2, STDEVX.S(_history, [@v]))
+		formatString: #,0.00
+		displayFolder: 40 Statistics
+		lineageTag: fd51c438-fd32-4685-94d9-24e15c55d417
+
+	/// Std Dev divided by Historical Mean, in %: dispersion relative to the level of the series.
+	/// Not meaningful when the mean is close to zero or changes sign.
+	measure 'Coefficient of Variation' =
+			VAR _std = [Std Dev]
+			VAR _mean = [Historical Mean]
+			RETURN
+			    IF(NOT ISBLANK(_std), DIVIDE(_std, _mean) * 100)
+		formatString: 0.00
+		displayFolder: 40 Statistics
+		lineageTag: e7208ccc-f5dc-4839-9240-844daaed0f21
+
+	/// Number of standard deviations between Current Value and Historical Mean over the history up to Last Date.
+	/// BLANK when the standard deviation is zero or unavailable.
+	measure 'Z-Score' =
+			VAR _current = [Current Value]
+			VAR _mean = [Historical Mean]
+			VAR _std = [Std Dev]
+			RETURN
+			    IF(
+			        NOT ISBLANK(_current) && NOT ISBLANK(_std) && _std <> 0,
+			        DIVIDE(_current - _mean, _std)
+			    )
+		formatString: 0.00
+		displayFolder: 40 Statistics
+		lineageTag: 32cd6451-c3bd-4862-acd4-66fef1c814e9
+
+	/// TRUE when the absolute Z-Score of Current Value is above 3.
+	/// FALSE when the Z-Score cannot be computed; BLANK when there is no current value.
+	measure 'Is Outlier' =
+			VAR _current = [Current Value]
+			VAR _z = [Z-Score]
+			RETURN
+			    IF(NOT ISBLANK(_current), ABS(_z) > 3)
+		displayFolder: 40 Statistics
+		lineageTag: bdbdee3b-492e-4cff-8502-91eb9fbe9144
+
+	/// Sample standard deviation of the last 12 month-over-month changes ending in the month of Last Date: changes in p.p. for Rate and Level, in % for Stock and Flow.
+	/// BLANK unless all 12 changes (13 consecutive months) are available.
+	measure 'Volatility 12M' =
+			VAR _type = SELECTEDVALUE(DimIndicador[ChangeType])
+			VAR _usePct = _type IN {"Stock", "Flow"}
+			VAR _last = [Last Date]
+			VAR _end = EOMONTH(_last, 0)
+			VAR _start = EOMONTH(_last, -12) + 1
+			VAR _months =
+			    CALCULATETABLE(
+			        VALUES(DimCalendario[YearMonthKey]),
+			        REMOVEFILTERS(DimCalendario),
+			        DimCalendario[Date] >= _start,
+			        DimCalendario[Date] <= _end
+			    )
+			VAR _changes =
+			    FILTER(
+			        ADDCOLUMNS(
+			            _months,
+			            "@c",
+			                VAR _key = DimCalendario[YearMonthKey]
+			                VAR _previousKey = IF(MOD(_key, 100) = 1, _key - 89, _key - 1)
+			                VAR _value =
+			                    CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _key)
+			                VAR _previous =
+			                    CALCULATE([Monthly Value], REMOVEFILTERS(DimCalendario), DimCalendario[YearMonthKey] = _previousKey)
+			                RETURN
+			                    IF(
+			                        NOT ISBLANK(_value) && NOT ISBLANK(_previous),
+			                        IF(_usePct, DIVIDE(_value - _previous, _previous) * 100, _value - _previous)
+			                    )
+			        ),
+			        NOT ISBLANK([@c])
+			    )
+			RETURN
+			    IF(
+			        NOT ISBLANK(_last) && NOT ISBLANK(_type) && COUNTROWS(_changes) = 12,
+			        STDEVX.S(_changes, [@c])
+			    )
+		formatString: 0.00
+		displayFolder: 40 Statistics
+		lineageTag: 8d9e36d3-64d8-4bc2-b21d-95efb1e33803
+
+	/// Average of Volatility 12M over the months of the current context (for example a year or the selected period).
+	/// Basis of Instability Rank and Narrative Volatility.
+	measure 'Avg Volatility 12M' = AVERAGEX(VALUES(DimCalendario[YearMonthKey]), [Volatility 12M])
+		formatString: 0.00
+		displayFolder: 40 Statistics
+		lineageTag: 624e236b-39e9-4631-86b4-3f62cc8f7306
+
+	/// Rank of each year of the selected period by its average Volatility 12M; 1 is the most unstable year.
+	/// Use it with DimCalendario[Year] on the axis.
+	measure 'Instability Rank' =
+			VAR _current = [Avg Volatility 12M]
+			RETURN
+			    IF(
+			        NOT ISBLANK(_current),
+			        RANKX(ALLSELECTED(DimCalendario[Year]), [Avg Volatility 12M], _current, DESC, Skip)
+			    )
+		formatString: 0
+		displayFolder: 40 Statistics
+		lineageTag: 5924c8e8-842e-44f1-85a4-349c9c652b19
+
+	/// Monthly Value of the indicator selected in DimIndicadorComparacao, in the current period context.
+	/// BLANK unless exactly one comparison indicator is selected.
+	measure 'Comparison Value' =
+			CALCULATE(
+			    [Monthly Value],
+			    REMOVEFILTERS(DimIndicador),
+			    TREATAS(VALUES(DimIndicadorComparacao[IndicadorID]), DimIndicador[IndicadorID])
+			)
+		formatString: #,0.00
+		displayFolder: 50 Correlation
+		lineageTag: 717d76b8-214e-4cdb-be8b-97f3f94156e3
+
+	/// Pearson correlation between the monthly values of the indicator in context and of the comparison indicator, over the months of the period where both exist.
+	/// BLANK with fewer than 3 pairs or no variance; correlation does not imply causation.
+	measure 'Pearson Correlation' =
+			VAR _comparison = TREATAS(VALUES(DimIndicadorComparacao[IndicadorID]), DimIndicador[IndicadorID])
+			VAR _pairs =
+			    FILTER(
+			        ADDCOLUMNS(
+			            VALUES(DimCalendario[YearMonthKey]),
+			            "@x", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey])),
+			            "@y",
+			                CALCULATE(
+			                    [Monthly Value],
+			                    ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]),
+			                    REMOVEFILTERS(DimIndicador),
+			                    _comparison
+			                )
+			        ),
+			        NOT ISBLANK([@x]) && NOT ISBLANK([@y])
+			    )
+			VAR _n = COUNTROWS(_pairs)
+			VAR _meanX = AVERAGEX(_pairs, [@x])
+			VAR _meanY = AVERAGEX(_pairs, [@y])
+			VAR _sxy = SUMX(_pairs, ([@x] - _meanX) * ([@y] - _meanY))
+			VAR _sxx = SUMX(_pairs, ([@x] - _meanX) ^ 2)
+			VAR _syy = SUMX(_pairs, ([@y] - _meanY) ^ 2)
+			VAR _r = DIVIDE(_sxy, SQRT(_sxx * _syy))
+			RETURN
+			    IF(_n >= 3 && _sxx > 0 && _syy > 0, MAX(-1, MIN(1, _r)))
+		formatString: 0.0000
+		displayFolder: 50 Correlation
+		lineageTag: d3f04fd4-3198-4f6d-a743-acc6d133abf1
+
+	/// Number of months of the period where both the indicator in context and the comparison indicator have a value.
+	/// Sample size behind Pearson Correlation.
+	measure 'Correlation Pairs' =
+			VAR _comparison = TREATAS(VALUES(DimIndicadorComparacao[IndicadorID]), DimIndicador[IndicadorID])
+			VAR _pairs =
+			    FILTER(
+			        ADDCOLUMNS(
+			            VALUES(DimCalendario[YearMonthKey]),
+			            "@x", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey])),
+			            "@y",
+			                CALCULATE(
+			                    [Monthly Value],
+			                    ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]),
+			                    REMOVEFILTERS(DimIndicador),
+			                    _comparison
+			                )
+			        ),
+			        NOT ISBLANK([@x]) && NOT ISBLANK([@y])
+			    )
+			VAR _n = COUNTROWS(_pairs)
+			RETURN
+			    _n
+		formatString: #,0
+		displayFolder: 50 Correlation
+		lineageTag: 0e5e2743-308e-4234-bebd-dafe56d4dac6
+
+	/// Warning text shown when the correlation rests on fewer than 24 overlapping months.
+	/// BLANK when the sample is large enough or no pair of indicators is selected.
+	measure 'Correlation Warning' =
+			VAR _n = [Correlation Pairs]
+			RETURN
+			    IF(
+			        HASONEVALUE(DimIndicador[IndicadorID])
+			            && HASONEVALUE(DimIndicadorComparacao[IndicadorID])
+			            && COALESCE(_n, 0) < 24,
+			        "Fewer than 24 overlapping months"
+			    )
+		displayFolder: 50 Correlation
+		lineageTag: d8733532-5ccf-4363-b158-bf68414f73d1
+
+	/// Rank of the indicator among the selected indicators by YoY Change, highest first.
+	/// Mixes series of different natures; compare indicators of the same Category.
+	measure 'Rank by Pct Change' =
+			VAR _current = [YoY Change]
+			RETURN
+			    IF(
+			        NOT ISBLANK(_current),
+			        RANKX(ALLSELECTED(DimIndicador), [YoY Change], _current, DESC, Skip)
+			    )
+		formatString: 0
+		displayFolder: 60 Ranking
+		lineageTag: 612cf7fd-c4ce-4a3d-b925-fd6fe844f5d4
+
+	/// Rank of the indicator among the selected indicators by Volatility 12M, most volatile first.
+	/// Volatility is in p.p. for Rate and Level and in % for Stock and Flow, so compare indicators of the same ChangeType.
+	measure 'Rank by Volatility' =
+			VAR _current = [Volatility 12M]
+			RETURN
+			    IF(
+			        NOT ISBLANK(_current),
+			        RANKX(ALLSELECTED(DimIndicador), [Volatility 12M], _current, DESC, Skip)
+			    )
+		formatString: 0
+		displayFolder: 60 Ranking
+		lineageTag: 05e61e09-f493-4243-ba1a-210d87213736
+
+	/// Sentence describing how the indicator moved between the first and the last month of the period, e.g. "Selic target rose 2.50 p.p. between Jan 2024 and Dec 2024 (10.50 to 13.00)".
+	/// BLANK unless exactly one indicator with data is in context.
+	measure 'Narrative Change' =
+			VAR _name = SELECTEDVALUE(DimIndicador[Name])
+			VAR _comparison = [Period Comparison]
+			VAR _change = ROUND(_comparison, 2)
+			VAR _unit = [Change Unit]
+			VAR _startValue = [Period Start Value]
+			VAR _endValue = [Current Value]
+			VAR _first = [First Date]
+			VAR _last = [Last Date]
+			VAR _verb =
+			    SWITCH(TRUE(), _change > 0, " rose ", _change < 0, " fell ", " was unchanged ")
+			VAR _amount = IF(_change <> 0, FORMAT(ABS(_change), "0.00") & " " & _unit & " ")
+			RETURN
+			    IF(
+			        NOT ISBLANK(_name) && NOT ISBLANK(_comparison),
+			        _name & _verb & _amount & "between " & FORMAT(_first, "MMM yyyy") & " and " & FORMAT(_last, "MMM yyyy")
+			            & " (" & FORMAT(_startValue, "#,0.00") & " to " & FORMAT(_endValue, "#,0.00") & ")"
+			    )
+		displayFolder: 70 Narrative
+		lineageTag: 720eb413-5f7a-48ea-8614-6a40207b215c
+
+	/// Sentence comparing Current Value with MA 12M (above, below or in line with the 12-month average), gap in p.p. for Rate and Level and in % for Stock and Flow.
+	/// BLANK when the 12-month average is not available.
+	measure 'Narrative Trend' =
+			VAR _name = SELECTEDVALUE(DimIndicador[Name])
+			VAR _current = [Current Value]
+			VAR _average = [MA 12M]
+			VAR _unit = [Change Unit]
+			VAR _gap =
+			    ROUND(IF(_unit = "%", DIVIDE(_current - _average, _average) * 100, _current - _average), 2)
+			VAR _position =
+			    SWITCH(TRUE(), _gap > 0, "above", _gap < 0, "below", "in line with")
+			RETURN
+			    IF(
+			        NOT ISBLANK(_name) && NOT ISBLANK(_current) && NOT ISBLANK(_average),
+			        _name & " is " & _position & " its 12-month average"
+			            & IF(_gap <> 0, " by " & FORMAT(ABS(_gap), "0.00") & " " & _unit)
+			            & " (" & FORMAT(_current, "#,0.00") & " vs " & FORMAT(_average, "#,0.00") & ")"
+			    )
+		displayFolder: 70 Narrative
+		lineageTag: 6e1cb8c9-330d-48e0-ac2d-7f06d378a372
+
+	/// Sentence comparing Volatility 12M with its average over the selected period (above, below or equal to the historical average).
+	/// BLANK when either volatility is not available.
+	measure 'Narrative Volatility' =
+			VAR _name = SELECTEDVALUE(DimIndicador[Name])
+			VAR _volatility = [Volatility 12M]
+			VAR _average = CALCULATE([Avg Volatility 12M], ALLSELECTED(DimCalendario))
+			VAR _unit = [Change Unit]
+			VAR _position =
+			    SWITCH(TRUE(), _volatility > _average, "above", _volatility < _average, "below", "equal to")
+			RETURN
+			    IF(
+			        NOT ISBLANK(_name) && NOT ISBLANK(_volatility) && NOT ISBLANK(_average),
+			        "12-month volatility of " & _name & " (" & FORMAT(_volatility, "0.00") & " " & _unit & ") is "
+			            & _position & " its historical average for the period (" & FORMAT(_average, "0.00") & " " & _unit & ")"
+			    )
+		displayFolder: 70 Narrative
+		lineageTag: 66ed1477-9bde-4dd2-a468-bac026e0d93d
+
+	/// Purchasing power, in money of the start of the period, of 100 BRL held through the months of the selected period: 100 divided by the compounded monthly IPCA.
+	/// Only for the monthly IPCA series (SGS 433); BLANK for any other indicator.
+	measure 'Real Value of 100 BRL' =
+			VAR _code = SELECTEDVALUE(DimIndicador[CodigoSGS])
+			VAR _values =
+			    FILTER(
+			        ADDCOLUMNS(VALUES(DimCalendario[YearMonthKey]), "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			VAR _factor = PRODUCTX(_values, 1 + DIVIDE([@v], 100))
+			RETURN
+			    IF(_code = 433 && COUNTROWS(_values) > 0, DIVIDE(100, _factor))
+		formatString: 0.00
+		displayFolder: 80 Purchasing Power
+		lineageTag: 6070ae6b-99fa-4478-a487-762df7e8ba75
+
+	/// Number of observations loaded in FatoIndicadores for the indicators in context, ignoring the period filter.
+	/// BLANK means no row was loaded.
+	measure 'Rows Loaded' = CALCULATE(COUNTROWS(FatoIndicadores), REMOVEFILTERS(DimCalendario))
+		formatString: #,0
+		displayFolder: 90 Data Quality
+		lineageTag: 2926ff94-7b0d-4b0b-895b-aecac25e7a90
+
+	/// Number of calendar months without any observation between the first and the last observation of a Monthly indicator, ignoring the period filter.
+	/// BLANK for Daily indicators (business-day gaps are listed by validation/quality.py) and when several indicators are in context.
+	measure 'Missing Periods' =
+			VAR _periodicity = SELECTEDVALUE(DimIndicador[Periodicity])
+			VAR _first = CALCULATE(MIN(FatoIndicadores[Data]), REMOVEFILTERS(DimCalendario))
+			VAR _last = CALCULATE(MAX(FatoIndicadores[Data]), REMOVEFILTERS(DimCalendario))
+			VAR _span = (YEAR(_last) * 12 + MONTH(_last)) - (YEAR(_first) * 12 + MONTH(_first)) + 1
+			VAR _monthsWithData =
+			    COUNTROWS(
+			        CALCULATETABLE(SUMMARIZE(FatoIndicadores, DimCalendario[YearMonthKey]), REMOVEFILTERS(DimCalendario))
+			    )
+			RETURN
+			    IF(
+			        HASONEVALUE(DimIndicador[IndicadorID]) && _periodicity = "Monthly" && NOT ISBLANK(_last),
+			        _span - _monthsWithData
+			    )
+		formatString: #,0
+		displayFolder: 90 Data Quality
+		lineageTag: f070bce5-4031-40f0-b56e-c571fca68eef
+
+	/// Calendar days between the last loaded observation (ignoring the period filter) and today.
+	/// Negative for series published with future dates, such as the Selic target.
+	measure 'Days Since Last Observation' =
+			VAR _last = CALCULATE(MAX(FatoIndicadores[Data]), REMOVEFILTERS(DimCalendario))
+			RETURN
+			    IF(NOT ISBLANK(_last), INT(TODAY() - _last))
+		formatString: #,0
+		displayFolder: 90 Data Quality
+		lineageTag: 283683c0-c682-4f02-8315-981a2d13f8b5
+
+	/// Origins used in the last refresh for the indicators in context (API or CSV fallback), from LogIngestao.
+	/// More than one value means part of the series came from the snapshot.
+	measure 'Source Used' = CONCATENATEX(DISTINCT(LogIngestao[Origem]), LogIngestao[Origem], ", ", LogIngestao[Origem], ASC)
+		displayFolder: 90 Data Quality
+		lineageTag: dd9d15de-da31-4136-a381-6269085b4ce9
+
+	/// Number of indicators in context with no rows loaded or stale data: Daily older than 7 days, Monthly with the last month more than 2 calendar months behind today's month.
+	/// Mirrors the staleness rule of validation/quality.py.
+	measure 'Series With Issues' =
+			VAR _today = TODAY()
+			VAR _todayIndex = YEAR(_today) * 12 + MONTH(_today)
+			VAR _issues =
+			    FILTER(
+			        DimIndicador,
+			        VAR _rows = [Rows Loaded]
+			        VAR _last = CALCULATE(MAX(FatoIndicadores[Data]), REMOVEFILTERS(DimCalendario))
+			        VAR _monthsBehind = _todayIndex - (YEAR(_last) * 12 + MONTH(_last))
+			        VAR _daysBehind = INT(_today - _last)
+			        RETURN
+			            ISBLANK(_rows)
+			                || (DimIndicador[Periodicity] = "Monthly" && _monthsBehind > 2)
+			                || (DimIndicador[Periodicity] = "Daily" && _daysBehind > 7)
+			    )
+			RETURN
+			    COUNTROWS(_issues) + 0
+		formatString: #,0
+		displayFolder: 90 Data Quality
+		lineageTag: 9199ac6e-50a5-4609-bbf9-6ac3946f6c47
+
+	/// Date and time of the latest refresh recorded in LogIngestao for the indicators in context.
+	measure 'Last Refresh' = MAX(LogIngestao[DataHoraRefresh])
+		formatString: yyyy-MM-dd HH:mm
+		displayFolder: 90 Data Quality
+		lineageTag: 433b3f14-7458-45d7-88e5-f8bb395a4e2e
 
 	column Dummy
 		isHidden

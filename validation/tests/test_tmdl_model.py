@@ -428,7 +428,7 @@ def test_comparison_table_dax():
 
 def test_measures_table_has_record_count():
     measures = _blocks(_table_text("_Measures"), "measure", 1)
-    assert list(measures) == ["Record Count"]
+    assert "Record Count" in measures
     props = _props(measures["Record Count"], 2)
     assert props["formatString"] == "#,0"
     assert props["displayFolder"] == "00 Base"

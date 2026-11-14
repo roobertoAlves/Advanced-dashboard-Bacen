@@ -1,0 +1,23 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+// Rank of the indicator among the selected indicators by YoY Change, highest first.
+// Mixes series of different natures; compare indicators of the same Category.
+// formatString: 0
+Rank by Pct Change =
+VAR _current = [YoY Change]
+RETURN
+    IF(
+        NOT ISBLANK(_current),
+        RANKX(ALLSELECTED(DimIndicador), [YoY Change], _current, DESC, Skip)
+    )
+
+// Rank of the indicator among the selected indicators by Volatility 12M, most volatile first.
+// Volatility is in p.p. for Rate and Level and in % for Stock and Flow, so compare indicators of the same ChangeType.
+// formatString: 0
+Rank by Volatility =
+VAR _current = [Volatility 12M]
+RETURN
+    IF(
+        NOT ISBLANK(_current),
+        RANKX(ALLSELECTED(DimIndicador), [Volatility 12M], _current, DESC, Skip)
+    )
