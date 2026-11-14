@@ -233,6 +233,28 @@ def test_volatility_12m():
     assert v.iloc[12] == pytest.approx(0.0, abs=1e-9)
     expected = pct_change(s, 1).iloc[2:14].std(ddof=1)
     assert v.iloc[13] == pytest.approx(expected)
+    stock = volatility_12m(s, "Stock")
+    assert stock.equals(v)
+
+
+@pytest.mark.parametrize("change_type", ["Rate", "Level"])
+def test_volatility_12m_rate_and_level_use_pp_changes(change_type):
+    s = monthly([10.0 + i for i in range(13)] + [20.0])
+    v = volatility_12m(s, change_type)
+    assert v.iloc[:12].isna().all()
+    assert v.iloc[12] == pytest.approx(0.0, abs=1e-9)
+    expected = abs_change(s, 1).iloc[2:14].std(ddof=1)
+    assert v.iloc[13] == pytest.approx(expected)
+
+
+def test_volatility_12m_flow_uses_pct_changes():
+    s = monthly([100.0 * (1.01 ** i) for i in range(13)] + [200.0])
+    assert volatility_12m(s, "Flow").equals(volatility_12m(s, "Stock"))
+
+
+def test_volatility_12m_rejects_unknown_type():
+    with pytest.raises(ValueError):
+        volatility_12m(monthly([1.0, 2.0]), "Price")
 
 
 # --- correlation ---------------------------------------------------------

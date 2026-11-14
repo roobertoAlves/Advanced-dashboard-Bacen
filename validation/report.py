@@ -42,6 +42,7 @@ LIMITATIONS = """\
 - Os valores esperados sao calculados no grao mensal: em series diarias, `value` e o ultimo valor do mes e `previous_value` e o ultimo valor do mes anterior, nao o dia util anterior.
 - `ref_date` mostra entre parenteses o mes resolvido (ex.: `last (2026-09)`, `2024-12-31 (2024-12)`); uma data fixa sem dado no proprio mes resolve para o ultimo mes anterior com linha.
 - `Level` (taxas anualizadas, razoes e indices ja acumulados): acumulado em 12 meses e no ano nao se aplicam (`n/d`); leia variacoes em pontos percentuais (`abs_change_1`); `pct_change_*` e uma variacao percentual de um percentual.
+- `volatility_12m`: desvio padrao movel de 12 meses das variacoes mensais, em pontos percentuais (`abs_change`) para `Rate` e `Level` e em variacao percentual para `Stock` e `Flow`.
 """
 
 

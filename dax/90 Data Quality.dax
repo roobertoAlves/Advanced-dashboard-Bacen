@@ -39,6 +39,7 @@ CONCATENATEX(DISTINCT(LogIngestao[Origem]), LogIngestao[Origem], ", ", LogIngest
 
 // Number of indicators in context with no rows loaded or stale data: Daily older than 7 days, Monthly with the last month more than 2 calendar months behind today's month.
 // Mirrors the staleness rule of validation/quality.py.
+// It deliberately uses TODAY(), a recorded exception, because staleness is defined against today's date as in validation/quality.py.
 // formatString: #,0
 Series With Issues =
 VAR _today = TODAY()

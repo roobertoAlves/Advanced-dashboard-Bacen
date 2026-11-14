@@ -123,9 +123,18 @@ def outliers_iqr(s: pd.Series, k: float = 1.5) -> pd.Series:
     return ((s < q1 - k * iqr) | (s > q3 + k * iqr)).astype(bool)
 
 
-def volatility_12m(s: pd.Series) -> pd.Series:
-    """Rolling 12-row sample std of the 1-period percent change."""
-    return pct_change(s, 1).rolling(12, min_periods=12).std(ddof=1)
+def volatility_12m(s: pd.Series, change_type: str = "Stock") -> pd.Series:
+    """Rolling 12-row sample std of the 1-period change.
+
+    Rate and Level use the absolute change (percentage points); Stock and Flow
+    use the percent change. NaN until 12 non-NaN changes are available.
+    """
+    _check_type(change_type)
+    if change_type in ("Rate", "Level"):
+        changes = abs_change(s, 1)
+    else:
+        changes = pct_change(s, 1)
+    return changes.rolling(12, min_periods=12).std(ddof=1)
 
 
 def pearson(a: pd.Series, b: pd.Series) -> tuple[float, int]:
@@ -193,7 +202,7 @@ def expected_values(series: pd.Series, change_type: str, ref_dates: list) -> pd.
         "ma_12": moving_average(s, 12),
         "cumulative_12m": cumulative_12m(s, change_type),
         "ytd": ytd(s, change_type),
-        "volatility_12m": volatility_12m(s),
+        "volatility_12m": volatility_12m(s, change_type),
     }
     rows = []
     for ref in ref_dates:

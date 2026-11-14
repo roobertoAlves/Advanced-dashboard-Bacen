@@ -68,8 +68,8 @@ RETURN
         )
     )
 
-// TRUE when the month of Last Date is closed: for Daily series no business day of DimCalendario remains after Last Date in that month; for Monthly series the month has a value.
-// Heuristic: holidays outside the calendar's fixed list can make a closed month look incomplete.
+// TRUE when the month of Last Date is closed: for Daily series no business day of DimCalendario remains after Last Date in that month.
+// For Monthly series it is always TRUE by construction (the month of Last Date has data), so it only matters for Daily series; holidays outside the calendar's fixed list can make a closed month look incomplete.
 Is Complete Period =
 VAR _last = [Last Date]
 VAR _monthEnd = EOMONTH(_last, 0)

@@ -80,8 +80,8 @@ table _Measures
 		displayFolder: 00 Base
 		lineageTag: edcb4193-aae3-4441-aee7-54253a990905
 
-	/// TRUE when the month of Last Date is closed: for Daily series no business day of DimCalendario remains after Last Date in that month; for Monthly series the month has a value.
-	/// Heuristic: holidays outside the calendar's fixed list can make a closed month look incomplete.
+	/// TRUE when the month of Last Date is closed: for Daily series no business day of DimCalendario remains after Last Date in that month.
+	/// For Monthly series it is always TRUE by construction (the month of Last Date has data), so it only matters for Daily series; holidays outside the calendar's fixed list can make a closed month look incomplete.
 	measure 'Is Complete Period' =
 			VAR _last = [Last Date]
 			VAR _monthEnd = EOMONTH(_last, 0)
@@ -469,10 +469,22 @@ table _Measures
 	/// Std Dev divided by Historical Mean, in %: dispersion relative to the level of the series.
 	/// Not meaningful when the mean is close to zero or changes sign.
 	measure 'Coefficient of Variation' =
-			VAR _std = [Std Dev]
-			VAR _mean = [Historical Mean]
+			VAR _last = [Last Date]
+			VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+			VAR _months =
+			    FILTER(
+			        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+			        DimCalendario[YearMonthKey] <= _endKey
+			    )
+			VAR _history =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			VAR _mean = AVERAGEX(_history, [@v])
+			VAR _std = IF(COUNTROWS(_history) >= 2, STDEVX.S(_history, [@v]))
 			RETURN
-			    IF(NOT ISBLANK(_std), DIVIDE(_std, _mean) * 100)
+			    IF(NOT ISBLANK(_last) && NOT ISBLANK(_std), DIVIDE(_std, _mean) * 100)
 		formatString: 0.00
 		displayFolder: 40 Statistics
 		lineageTag: e7208ccc-f5dc-4839-9240-844daaed0f21
@@ -480,14 +492,28 @@ table _Measures
 	/// Number of standard deviations between Current Value and Historical Mean over the history up to Last Date.
 	/// BLANK when the standard deviation is zero or unavailable.
 	measure 'Z-Score' =
+			VAR _last = [Last Date]
+			VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+			VAR _months =
+			    FILTER(
+			        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+			        DimCalendario[YearMonthKey] <= _endKey
+			    )
+			VAR _history =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			VAR _mean = AVERAGEX(_history, [@v])
+			VAR _std = IF(COUNTROWS(_history) >= 2, STDEVX.S(_history, [@v]))
 			VAR _current = [Current Value]
-			VAR _mean = [Historical Mean]
-			VAR _std = [Std Dev]
-			RETURN
+			VAR _z =
 			    IF(
-			        NOT ISBLANK(_current) && NOT ISBLANK(_std) && _std <> 0,
+			        NOT ISBLANK(_last) && NOT ISBLANK(_current) && NOT ISBLANK(_std) && _std <> 0,
 			        DIVIDE(_current - _mean, _std)
 			    )
+			RETURN
+			    _z
 		formatString: 0.00
 		displayFolder: 40 Statistics
 		lineageTag: 32cd6451-c3bd-4862-acd4-66fef1c814e9
@@ -495,8 +521,26 @@ table _Measures
 	/// TRUE when the absolute Z-Score of Current Value is above 3.
 	/// FALSE when the Z-Score cannot be computed; BLANK when there is no current value.
 	measure 'Is Outlier' =
+			VAR _last = [Last Date]
+			VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+			VAR _months =
+			    FILTER(
+			        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+			        DimCalendario[YearMonthKey] <= _endKey
+			    )
+			VAR _history =
+			    FILTER(
+			        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+			        NOT ISBLANK([@v])
+			    )
+			VAR _mean = AVERAGEX(_history, [@v])
+			VAR _std = IF(COUNTROWS(_history) >= 2, STDEVX.S(_history, [@v]))
 			VAR _current = [Current Value]
-			VAR _z = [Z-Score]
+			VAR _z =
+			    IF(
+			        NOT ISBLANK(_last) && NOT ISBLANK(_current) && NOT ISBLANK(_std) && _std <> 0,
+			        DIVIDE(_current - _mean, _std)
+			    )
 			RETURN
 			    IF(NOT ISBLANK(_current), ABS(_z) > 3)
 		displayFolder: 40 Statistics
@@ -798,6 +842,7 @@ table _Measures
 
 	/// Number of indicators in context with no rows loaded or stale data: Daily older than 7 days, Monthly with the last month more than 2 calendar months behind today's month.
 	/// Mirrors the staleness rule of validation/quality.py.
+	/// It deliberately uses TODAY(), a recorded exception, because staleness is defined against today's date as in validation/quality.py.
 	measure 'Series With Issues' =
 			VAR _today = TODAY()
 			VAR _todayIndex = YEAR(_today) * 12 + MONTH(_today)

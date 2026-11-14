@@ -114,6 +114,11 @@ def test_change_type_aware_measures(name):
     assert "DimIndicador[ChangeType]" in _measures()[name].expression
 
 
+@pytest.mark.parametrize("name", REQUIRED["30 Cumulative"])
+def test_cumulative_measures_let_level_fall_through_to_blank(name):
+    assert '"Level"' not in _measures()[name].expression
+
+
 def test_today_and_now_only_where_allowed():
     for name, m in _measures().items():
         code = _strip(m.expression).upper()

@@ -78,29 +78,73 @@ RETURN
 // Not meaningful when the mean is close to zero or changes sign.
 // formatString: 0.00
 Coefficient of Variation =
-VAR _std = [Std Dev]
-VAR _mean = [Historical Mean]
+VAR _last = [Last Date]
+VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+VAR _months =
+    FILTER(
+        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+        DimCalendario[YearMonthKey] <= _endKey
+    )
+VAR _history =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+VAR _mean = AVERAGEX(_history, [@v])
+VAR _std = IF(COUNTROWS(_history) >= 2, STDEVX.S(_history, [@v]))
 RETURN
-    IF(NOT ISBLANK(_std), DIVIDE(_std, _mean) * 100)
+    IF(NOT ISBLANK(_last) && NOT ISBLANK(_std), DIVIDE(_std, _mean) * 100)
 
 // Number of standard deviations between Current Value and Historical Mean over the history up to Last Date.
 // BLANK when the standard deviation is zero or unavailable.
 // formatString: 0.00
 Z-Score =
+VAR _last = [Last Date]
+VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+VAR _months =
+    FILTER(
+        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+        DimCalendario[YearMonthKey] <= _endKey
+    )
+VAR _history =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+VAR _mean = AVERAGEX(_history, [@v])
+VAR _std = IF(COUNTROWS(_history) >= 2, STDEVX.S(_history, [@v]))
 VAR _current = [Current Value]
-VAR _mean = [Historical Mean]
-VAR _std = [Std Dev]
-RETURN
+VAR _z =
     IF(
-        NOT ISBLANK(_current) && NOT ISBLANK(_std) && _std <> 0,
+        NOT ISBLANK(_last) && NOT ISBLANK(_current) && NOT ISBLANK(_std) && _std <> 0,
         DIVIDE(_current - _mean, _std)
     )
+RETURN
+    _z
 
 // TRUE when the absolute Z-Score of Current Value is above 3.
 // FALSE when the Z-Score cannot be computed; BLANK when there is no current value.
 Is Outlier =
+VAR _last = [Last Date]
+VAR _endKey = YEAR(_last) * 100 + MONTH(_last)
+VAR _months =
+    FILTER(
+        CALCULATETABLE(VALUES(DimCalendario[YearMonthKey]), ALLSELECTED(DimCalendario)),
+        DimCalendario[YearMonthKey] <= _endKey
+    )
+VAR _history =
+    FILTER(
+        ADDCOLUMNS(_months, "@v", CALCULATE([Monthly Value], ALLEXCEPT(DimCalendario, DimCalendario[YearMonthKey]))),
+        NOT ISBLANK([@v])
+    )
+VAR _mean = AVERAGEX(_history, [@v])
+VAR _std = IF(COUNTROWS(_history) >= 2, STDEVX.S(_history, [@v]))
 VAR _current = [Current Value]
-VAR _z = [Z-Score]
+VAR _z =
+    IF(
+        NOT ISBLANK(_last) && NOT ISBLANK(_current) && NOT ISBLANK(_std) && _std <> 0,
+        DIVIDE(_current - _mean, _std)
+    )
 RETURN
     IF(NOT ISBLANK(_current), ABS(_z) > 3)
 
