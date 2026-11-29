@@ -32,3 +32,9 @@ Thumbs.db
 # Documentacao e notas locais: somente o README e publicado
 *.md
 !/README.md
+
+# Materiais locais de divulgacao e arquivos do Power BI Desktop
+linkedin/
+presentation/
+**/.pbi/
+**/diagramLayout.json

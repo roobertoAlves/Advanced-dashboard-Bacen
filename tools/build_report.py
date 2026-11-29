@@ -241,7 +241,7 @@ def _button_objects(visual: spec.Visual) -> dict:
             {"properties": {
                 "text": text(visual.title or ""),
                 "fontColor": color(label_color),
-                "fontSize": double(9 if nav else 11),
+                "fontSize": double(8 if nav else 11),
                 "fontFamily": text(FONT_SEMIBOLD if active else FONT),
             }, "selector": {"id": "default"}},
         ],
