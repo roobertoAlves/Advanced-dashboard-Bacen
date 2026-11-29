@@ -1,0 +1,176 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "76fefa256c349043fd41",
+  "position": {
+    "x": 96,
+    "y": 184,
+    "z": 14,
+    "width": 1160,
+    "height": 240,
+    "tabOrder": 14
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimIndicador"
+                    }
+                  },
+                  "Property": "Name"
+                }
+              },
+              "queryRef": "DimIndicador.Name",
+              "nativeQueryRef": "Name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimIndicador"
+                    }
+                  },
+                  "Property": "CodigoSGS"
+                }
+              },
+              "queryRef": "DimIndicador.CodigoSGS",
+              "nativeQueryRef": "CodigoSGS"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimIndicador"
+                    }
+                  },
+                  "Property": "Periodicity"
+                }
+              },
+              "queryRef": "DimIndicador.Periodicity",
+              "nativeQueryRef": "Periodicity"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Rows Loaded"
+                }
+              },
+              "queryRef": "_Measures.Rows Loaded",
+              "nativeQueryRef": "Rows Loaded"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Last Date"
+                }
+              },
+              "queryRef": "_Measures.Last Date",
+              "nativeQueryRef": "Last Date"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Days Since Last Observation"
+                }
+              },
+              "queryRef": "_Measures.Days Since Last Observation",
+              "nativeQueryRef": "Days Since Last Observation"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Source Used"
+                }
+              },
+              "queryRef": "_Measures.Source Used",
+              "nativeQueryRef": "Source Used"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Missing Periods"
+                }
+              },
+              "queryRef": "_Measures.Missing Periods",
+              "nativeQueryRef": "Missing Periods"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "DimIndicador"
+                  }
+                },
+                "Property": "Name"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Series health'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

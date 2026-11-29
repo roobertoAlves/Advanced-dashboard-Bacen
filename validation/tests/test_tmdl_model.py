@@ -222,9 +222,9 @@ def test_file_exists(rel):
     assert (PBI_DIR / rel).is_file(), rel
 
 
-def test_report_has_one_page_executive_overview():
+def test_report_opens_on_executive_overview():
+    # paginas completas e visuais: validation/tests/test_report_definition.py
     pages = json.loads(_text(RPT_DIR / "definition/pages/pages.json"))
-    assert len(pages["pageOrder"]) == 1
     page_id = pages["pageOrder"][0]
     assert re.fullmatch(r"[0-9a-f]{20}", page_id)
     assert pages["activePageName"] == page_id

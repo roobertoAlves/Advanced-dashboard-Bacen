@@ -53,6 +53,7 @@ powerbi/        projeto Power BI (PBIP: modelo TMDL e relatorio PBIR)
 powerquery/     consultas Power Query (M), uma por arquivo
 dax/            biblioteca de medidas DAX por categoria
 validation/     harness de validacao em Python e testes
+tools/          geradores: export do TMDL (dax, powerquery) e relatorio PBIR
 data/snapshot/  snapshot CSV de fallback, datado
 docs/           documentacao tecnica e de fases
 assets/         imagens das paginas do relatorio

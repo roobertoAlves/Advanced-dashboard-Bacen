@@ -1,0 +1,120 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "439006d49ee3ac2b0140",
+  "position": {
+    "x": 488,
+    "y": 440,
+    "z": 16,
+    "width": 376,
+    "height": 264,
+    "tabOrder": 16
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimFonte"
+                    }
+                  },
+                  "Property": "Institution"
+                }
+              },
+              "queryRef": "DimFonte.Institution",
+              "nativeQueryRef": "Institution"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimFonte"
+                    }
+                  },
+                  "Property": "System"
+                }
+              },
+              "queryRef": "DimFonte.System",
+              "nativeQueryRef": "System"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimFonte"
+                    }
+                  },
+                  "Property": "URL"
+                }
+              },
+              "queryRef": "DimFonte.URL",
+              "nativeQueryRef": "URL"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimFonte"
+                    }
+                  },
+                  "Property": "License"
+                }
+              },
+              "queryRef": "DimFonte.License",
+              "nativeQueryRef": "License"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "DimFonte"
+                  }
+                },
+                "Property": "Institution"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Sources'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

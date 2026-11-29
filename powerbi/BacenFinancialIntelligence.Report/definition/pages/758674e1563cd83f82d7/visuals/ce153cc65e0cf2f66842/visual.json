@@ -1,0 +1,134 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "ce153cc65e0cf2f66842",
+  "position": {
+    "x": 96,
+    "y": 440,
+    "z": 15,
+    "width": 376,
+    "height": 264,
+    "tabOrder": 15
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "LogIngestao"
+                    }
+                  },
+                  "Property": "Name"
+                }
+              },
+              "queryRef": "LogIngestao.Name",
+              "nativeQueryRef": "Name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "LogIngestao"
+                    }
+                  },
+                  "Property": "Origem"
+                }
+              },
+              "queryRef": "LogIngestao.Origem",
+              "nativeQueryRef": "Origem"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "LogIngestao"
+                    }
+                  },
+                  "Property": "Linhas"
+                }
+              },
+              "queryRef": "LogIngestao.Linhas",
+              "nativeQueryRef": "Linhas"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "LogIngestao"
+                    }
+                  },
+                  "Property": "UltimaData"
+                }
+              },
+              "queryRef": "LogIngestao.UltimaData",
+              "nativeQueryRef": "UltimaData"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "LogIngestao"
+                    }
+                  },
+                  "Property": "DataHoraRefresh"
+                }
+              },
+              "queryRef": "LogIngestao.DataHoraRefresh",
+              "nativeQueryRef": "DataHoraRefresh"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "LogIngestao"
+                  }
+                },
+                "Property": "Name"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Last ingestion'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

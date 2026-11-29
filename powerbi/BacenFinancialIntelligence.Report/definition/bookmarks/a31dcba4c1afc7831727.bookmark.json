@@ -1,0 +1,29 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json",
+  "name": "a31dcba4c1afc7831727",
+  "displayName": "Reset filters - Executive Overview",
+  "options": {
+    "applyOnlyToTargetVisuals": true,
+    "targetVisualNames": [
+      "bd9f03dc38ec91d09fed"
+    ],
+    "suppressActiveSection": true,
+    "suppressData": false,
+    "suppressDisplay": true
+  },
+  "explorationState": {
+    "version": "1.3",
+    "activeSection": "7dd6575324fbe7d0a3bd",
+    "sections": {
+      "7dd6575324fbe7d0a3bd": {
+        "visualContainers": {
+          "bd9f03dc38ec91d09fed": {
+            "singleVisual": {
+              "visualType": "slicer"
+            }
+          }
+        }
+      }
+    }
+  }
+}
