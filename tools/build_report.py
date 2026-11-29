@@ -286,7 +286,7 @@ def _chart_objects(visual: spec.Visual) -> dict:
     axis = {"fontSize": double(11), "labelColor": color(spec.TEXT_SECONDARY), "showAxisTitle": boolean(False)}
     category = dict(axis)
     if any(getattr(ref, "name", None) == "MonthStart" for ref in visual.roles.get("Category", [])):
-        category["axisType"] = text("Continuous")
+        category["axisType"] = text("Scalar")
     objects["categoryAxis"] = [{"properties": category}]
     objects["valueAxis"] = [{"properties": dict(axis, gridlineColor=color(spec.GRID))}]
     if visual.type == "lineChart":
