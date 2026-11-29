@@ -14,6 +14,7 @@ SECTIONS = [
     "## Qualidade por serie",
     "## Valores esperados",
     "## Correlacoes mensais",
+    "## Instabilidade por ano",
     "## Limitacoes",
 ]
 
@@ -159,3 +160,10 @@ def test_cli_writes_utf8_lf(snap, tmp_path, seed):
     assert b"\r" not in raw
     raw.decode("utf-8")
     assert report.CORRELATION_PAIRS[0] == (432, 13522)
+
+
+def test_instability_section_lists_years_or_nd(snap, seed):
+    md = render_report(seed, snap, ["2024-12-31"], date(2025, 1, 10))
+    body = md.split("## Instabilidade por ano")[1].split("## Limitacoes")[0]
+    assert "anos mais instaveis" in body
+    assert "n/d" in body or "20" in body

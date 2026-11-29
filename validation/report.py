@@ -15,6 +15,7 @@ from validation.recompute import (
     lagged_correlations,
     load_series,
     to_monthly,
+    volatility_12m,
 )
 
 # Selic target vs IPCA 12m, Selic vs IPCA monthly, credit vs rate,
@@ -149,6 +150,30 @@ def _corr_section(seed, snapshot_dir, pairs) -> list[str]:
     return lines
 
 
+def _instability_section(seed, snapshot_dir) -> list[str]:
+    """Per series, the years with the highest mean 12-month volatility (descriptive)."""
+    rows = []
+    for r in seed.itertuples():
+        m, _ = _monthly(seed, snapshot_dir, int(r.CodigoSGS))
+        if m is None:
+            continue
+        vol = volatility_12m(m, r.ChangeType).dropna()
+        if vol.empty:
+            rows.append([r.CodigoSGS, r.Name, "n/d", "n/d", "n/d"])
+            continue
+        by_year = vol.groupby(vol.index.year).mean().sort_values(ascending=False)
+        top = by_year.head(3)
+        rows.append([r.CodigoSGS, r.Name,
+                     ", ".join(str(int(y)) for y in top.index),
+                     _fmt(float(top.iloc[0])), r.ChangeType])
+    lines = _table(["serie", "nome", "anos mais instaveis (top 3)",
+                    "volatilidade media do 1o", "base"], rows)
+    lines += ["", "Volatilidade = desvio padrao amostral em janela de 12 meses das variacoes "
+              "mensais (p.p. para Rate/Level, percentual para Stock/Flow). Ranking dentro "
+              "de cada serie; unidades diferentes nao sao comparaveis entre series."]
+    return lines
+
+
 def render_report(seed: pd.DataFrame, snapshot_dir: Path, ref_dates: list[str],
                   today: date, pairs: list[tuple[int, int]] | None = None) -> str:
     """Build the full Markdown report."""
@@ -165,6 +190,7 @@ def render_report(seed: pd.DataFrame, snapshot_dir: Path, ref_dates: list[str],
     out += ["", "## Qualidade por serie", ""] + _quality_section(seed, snapshot_dir, today)
     out += ["", "## Valores esperados"] + _expected_section(seed, snapshot_dir, ref_dates)
     out += ["", "## Correlacoes mensais", ""] + _corr_section(seed, snapshot_dir, pairs)
+    out += ["", "## Instabilidade por ano", ""] + _instability_section(seed, snapshot_dir)
     out += ["", "## Limitacoes", "", LIMITATIONS.rstrip("\n")]
     return "\n".join(out) + "\n"
 
