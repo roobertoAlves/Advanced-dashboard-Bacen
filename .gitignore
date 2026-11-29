@@ -28,3 +28,7 @@ validation/reports/
 Thumbs.db
 .vscode/
 .idea/
+
+# Documentacao e notas locais: somente o README e publicado
+*.md
+!/README.md

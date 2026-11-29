@@ -52,7 +52,7 @@ def _all_pq_except_parameters() -> str:
     return "\n".join(_read(name) for name in PQ_FILES if name != "00_parameters.pq")
 
 
-@pytest.mark.parametrize("name", PQ_FILES + ["README.md"])
+@pytest.mark.parametrize("name", PQ_FILES)
 def test_file_exists(name):
     assert (PQ_DIR / name).is_file()
 
@@ -89,7 +89,7 @@ def test_no_sgs_code_literal(name):
     assert match is None, f"{name} contem codigo SGS literal {match.group(0) if match else ''}"
 
 
-@pytest.mark.parametrize("name", PQ_FILES + ["README.md"])
+@pytest.mark.parametrize("name", PQ_FILES)
 def test_file_is_ascii(name):
     (PQ_DIR / name).read_bytes().decode("ascii")
 

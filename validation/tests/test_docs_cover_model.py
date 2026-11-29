@@ -3,12 +3,19 @@
 import re
 from pathlib import Path
 
+import pytest
+
 from tools.export_from_tmdl import parse_tmdl_measures
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFINITION = REPO_ROOT / "powerbi/BacenFinancialIntelligence.SemanticModel/definition"
 TABLES_DIR = DEFINITION / "tables"
 DOCS = REPO_ROOT / "docs"
+
+# Os documentos .md nao sao versionados; o teste so roda onde eles existem localmente.
+pytestmark = pytest.mark.skipif(
+    not (DOCS / "dicionario-de-dados.md").exists(), reason="docs locais ausentes"
+)
 
 
 def _read(name: str) -> str:

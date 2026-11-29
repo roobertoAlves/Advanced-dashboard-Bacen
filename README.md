@@ -57,7 +57,7 @@ O relatorio inclui ainda duas paginas ocultas: Tooltip e Series Explorer (drill-
 - API SGS: `https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados`
 - Portal de Dados Abertos do BACEN: https://dadosabertos.bcb.gov.br/
 
-Todas as series utilizadas, com codigo, unidade, periodicidade, data da primeira e da ultima observacao e data de verificacao, sao registradas na documentacao de fontes. Nenhum dado e inventado ou estimado.
+Todas as series utilizadas, com codigo, unidade, periodicidade, data da primeira e da ultima observacao e data de verificacao, sao registradas no snapshot e no relatorio de validacao gerado pelo harness. Nenhum dado e inventado ou estimado.
 
 ## Estrutura do repositorio
 
@@ -68,7 +68,6 @@ dax/            biblioteca de medidas DAX por categoria
 validation/     harness de validacao em Python e testes
 tools/          geradores: export do TMDL (dax, powerquery) e relatorio PBIR
 data/snapshot/  snapshot CSV de fallback, datado
-docs/           documentacao tecnica e de fases
 assets/         tema do relatorio e capturas das paginas
 ```
 
@@ -78,7 +77,7 @@ assets/         tema do relatorio e capturas das paginas
 2. Abra `powerbi/BacenFinancialIntelligence.pbip`.
 3. Atualize os dados. As consultas acessam a API SGS diretamente; se a API estiver indisponivel, o snapshot em `data/snapshot/` e utilizado e a origem e sinalizada na pagina Data Quality and Sources.
 4. Se os caminhos dos parametros `pCaminhoSnapshot` e `pCaminhoSeed` apontarem para outra maquina, ajuste-os para a pasta local do repositorio.
-5. Para regenerar o snapshot e o relatorio de validacao, execute o harness em `validation/` (instrucoes no manual de atualizacao).
+5. Para regenerar o snapshot e o relatorio de validacao, execute o harness em `validation/` (`python -m validation.build_snapshot` e `python -m validation.report`).
 
 ## Metodologia
 
@@ -88,7 +87,7 @@ Principios adotados: fontes oficiais, nenhum dado inventado, distincao entre dad
 
 ## Status
 
-Modelo, medidas DAX (50), relatorio de 6 paginas e harness de validacao concluidos e verificados no Power BI Desktop. Os testes automatizados (`python -m pytest validation -q`) cobrem ingestao, modelo, tema e definicao do relatorio. Pendente: relatorio de validacao consolidado e apresentacao executiva.
+Modelo, medidas DAX (50), relatorio de 6 paginas e harness de validacao concluidos e verificados no Power BI Desktop. Os testes automatizados (`python -m pytest validation -q`) cobrem ingestao, modelo, tema e definicao do relatorio.
 
 ## Autor
 
