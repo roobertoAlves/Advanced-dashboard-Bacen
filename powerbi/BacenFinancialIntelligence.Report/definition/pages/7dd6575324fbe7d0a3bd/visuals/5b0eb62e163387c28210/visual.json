@@ -3,10 +3,10 @@
   "name": "5b0eb62e163387c28210",
   "position": {
     "x": 390,
-    "y": 192,
+    "y": 200,
     "z": 15,
     "width": 278,
-    "height": 72,
+    "height": 88,
     "tabOrder": 15
   },
   "visual": {
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "18D"
                 }
               }
             },
@@ -87,6 +87,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Savings deposits (R$ thousand)'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

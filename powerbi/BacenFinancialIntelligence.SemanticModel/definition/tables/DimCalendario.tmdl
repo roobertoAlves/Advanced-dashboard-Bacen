@@ -102,6 +102,16 @@ table DimCalendario
 
 		annotation SummarizationSetBy = User
 
+	/// First day of the month, used as a continuous date axis in monthly charts.
+	column MonthStart
+		formatString: mmm yyyy
+		lineageTag: aed48c5c-e0f8-4346-a23a-954114e5491e
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [MonthStart]
+
+		annotation SummarizationSetBy = User
+
 	/// Day of the week, 1 = Monday to 7 = Sunday.
 	column Weekday
 		formatString: 0
@@ -147,6 +157,7 @@ table DimCalendario
 				        "Semester", IF(MONTH([Date]) <= 6, 1, 2),
 				        "YearMonth", FORMAT([Date], "yyyy-MM"),
 				        "YearMonthKey", YEAR([Date]) * 100 + MONTH([Date]),
+				        "MonthStart", DATE(YEAR([Date]), MONTH([Date]), 1),
 				        "Weekday", WEEKDAY([Date], 2),
 				        "IsBusinessDay",
 				            WEEKDAY([Date], 2) <= 5

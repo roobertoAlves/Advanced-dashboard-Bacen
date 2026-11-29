@@ -6,7 +6,7 @@
     "y": 80,
     "z": 12,
     "width": 278,
-    "height": 96,
+    "height": 104,
     "tabOrder": 12
   },
   "visual": {
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "28D"
+                  "Value": "24D"
                 }
               }
             },
@@ -86,7 +86,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Credit outstanding, change in 12 months (%)'"
+                  "Value": "'Credit growth, 12 months (%)'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

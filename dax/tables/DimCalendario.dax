@@ -14,6 +14,7 @@ RETURN
         "Semester", IF(MONTH([Date]) <= 6, 1, 2),
         "YearMonth", FORMAT([Date], "yyyy-MM"),
         "YearMonthKey", YEAR([Date]) * 100 + MONTH([Date]),
+        "MonthStart", DATE(YEAR([Date]), MONTH([Date]), 1),
         "Weekday", WEEKDAY([Date], 2),
         "IsBusinessDay",
             WEEKDAY([Date], 2) <= 5

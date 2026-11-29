@@ -6,7 +6,7 @@
     "y": 80,
     "z": 10,
     "width": 278,
-    "height": 96,
+    "height": 104,
     "tabOrder": 10
   },
   "visual": {
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "28D"
+                  "Value": "24D"
                 }
               }
             },
@@ -87,6 +87,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Selic target (% a.a.)'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

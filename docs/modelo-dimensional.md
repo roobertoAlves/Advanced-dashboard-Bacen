@@ -41,6 +41,7 @@ erDiagram
     DimCalendario {
         date Date PK
         int YearMonthKey
+        date MonthStart
     }
     FatoIndicadores {
         date Data FK

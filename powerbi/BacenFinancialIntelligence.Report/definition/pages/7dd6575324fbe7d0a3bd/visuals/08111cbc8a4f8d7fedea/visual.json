@@ -3,10 +3,10 @@
   "name": "08111cbc8a4f8d7fedea",
   "position": {
     "x": 96,
-    "y": 512,
+    "y": 520,
     "z": 21,
     "width": 1160,
-    "height": 192,
+    "height": 184,
     "tabOrder": 21
   },
   "visual": {
@@ -122,6 +122,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Indicator trends'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

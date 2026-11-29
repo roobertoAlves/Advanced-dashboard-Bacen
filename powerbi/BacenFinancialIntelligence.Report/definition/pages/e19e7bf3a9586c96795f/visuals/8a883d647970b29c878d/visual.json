@@ -23,11 +23,11 @@
                       "Entity": "DimCalendario"
                     }
                   },
-                  "Property": "YearMonth"
+                  "Property": "MonthStart"
                 }
               },
-              "queryRef": "DimCalendario.YearMonth",
-              "nativeQueryRef": "YearMonth",
+              "queryRef": "DimCalendario.MonthStart",
+              "nativeQueryRef": "MonthStart",
               "active": true
             }
           ]
@@ -103,7 +103,7 @@
                     "Entity": "DimCalendario"
                   }
                 },
-                "Property": "YearMonth"
+                "Property": "MonthStart"
               }
             },
             "direction": "Ascending"
@@ -129,6 +129,93 @@
                   "Value": "'Bottom'"
                 }
               }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#9FB3BD'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryAxis": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#9FB3BD'"
+                    }
+                  }
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Continuous'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "valueAxis": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#9FB3BD'"
+                    }
+                  }
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
             }
           }
         }
@@ -149,6 +236,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Monthly value against its historical range'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

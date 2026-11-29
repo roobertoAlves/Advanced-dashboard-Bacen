@@ -45,6 +45,7 @@ A unidade de `FatoIndicadores[Valor]` varia por série e está em `DimIndicador[
 | DimCalendario | MonthShort | texto (inferido do DAX) | - | Nome abreviado do mês, em inglês; ordenado por Month. | calculada DAX | - |
 | DimCalendario | Semester | inteiro (inferido do DAX) | - | Semestre do ano (1 ou 2). | calculada DAX | - |
 | DimCalendario | YearMonth | texto (inferido do DAX) | - | Ano e mês como texto (yyyy-MM); ordenado por YearMonthKey. | calculada DAX | - |
+| DimCalendario | MonthStart | data (inferido do DAX) | - | Primeiro dia do mês; eixo de data contínuo dos gráficos mensais. | calculada DAX | - |
 | DimCalendario | YearMonthKey | inteiro (inferido do DAX) | - | Ano e mês como inteiro (yyyymm), usado para ordenar YearMonth e como chave de janelas mensais. | calculada DAX | - |
 | DimCalendario | Weekday | inteiro (inferido do DAX) | - | Dia da semana, 1 = segunda a 7 = domingo. | calculada DAX | - |
 | DimCalendario | IsBusinessDay | lógico (inferido do DAX) | - | Verdadeiro de segunda a sexta, exceto feriados nacionais de data fixa (feriados móveis não são excluídos). | calculada DAX | - |

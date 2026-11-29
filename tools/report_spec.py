@@ -196,17 +196,17 @@ def _card(key, rect, title, measure, *flt, style="card") -> Visual:
 
 
 def _line(key, rect, title, measures, *flt, series=True, tooltip=False) -> Visual:
-    roles = {"Category": [col("DimCalendario", "YearMonth")], "Y": list(measures)}
+    roles = {"Category": [col("DimCalendario", "MonthStart")], "Y": list(measures)}
     if series:
         roles["Series"] = [col("DimIndicador", "Name")]
     return Visual(key, "lineChart", rect, roles=roles, title=title, filters=list(flt),
-                  sort=(col("DimCalendario", "YearMonth"), "Ascending"), tooltip=tooltip)
+                  sort=(col("DimCalendario", "MonthStart"), "Ascending"), tooltip=tooltip)
 
 
 def _columns(key, rect, title, measure, *flt) -> Visual:
     return Visual(key, "clusteredColumnChart", rect,
-                  roles={"Category": [col("DimCalendario", "YearMonth")], "Y": [measure]},
-                  title=title, filters=list(flt), sort=(col("DimCalendario", "YearMonth"), "Ascending"))
+                  roles={"Category": [col("DimCalendario", "MonthStart")], "Y": [measure]},
+                  title=title, filters=list(flt), sort=(col("DimCalendario", "MonthStart"), "Ascending"))
 
 
 def _table(key, rect, title, fields, *flt, sort=None) -> Visual:
@@ -214,14 +214,14 @@ def _table(key, rect, title, fields, *flt, sort=None) -> Visual:
 
 
 def _executive_overview() -> Page:
-    r1, r2, r3, r4 = stack(96, 72, 216, None)
+    r1, r2, r3, r4 = stack(104, 88, 200, None)
     n = lambda i: cell(3 * i, 3, r1[0], r1[1])  # noqa: E731
     m = lambda i: cell(3 * i, 3, r2[0], r2[1])  # noqa: E731
     narrative_h = (r3[1] - GUTTER) / 2
     visuals = _chrome("Executive Overview", "Executive Overview") + [
         _card("selic", n(0), "Selic target (% a.a.)", mea("Current Value"), codes(SELIC)),
         _card("ipca12", n(1), "IPCA in 12 months (%)", mea("Current Value"), codes(IPCA_12M)),
-        _card("credit-yoy", n(2), "Credit outstanding, change in 12 months (%)", mea("YoY Change"), codes(CREDIT)),
+        _card("credit-yoy", n(2), "Credit growth, 12 months (%)", mea("YoY Change"), codes(CREDIT)),
         _card("fx", n(3), "US dollar (R$/US$)", mea("Current Value"), codes(FX)),
         _card("demand", m(0), "Demand deposits (R$ thousand)", mea("Current Value"), codes(DEMAND), style="card_small"),
         _card("savings", m(1), "Savings deposits (R$ thousand)", mea("Current Value"), codes(SAVINGS), style="card_small"),
@@ -267,7 +267,7 @@ def _banking_and_credit() -> Page:
     n = lambda i: cell(3 * i, 3, r1[0], r1[1])  # noqa: E731
     visuals = _chrome("Banking and Credit", "Banking and Credit") + [
         _card("credit", n(0), "Credit outstanding (R$ million)", mea("Current Value"), codes(CREDIT)),
-        _card("credit-yoy", n(1), "Credit outstanding, change in 12 months (%)", mea("YoY Change"), codes(CREDIT)),
+        _card("credit-yoy", n(1), "Credit growth, 12 months (%)", mea("YoY Change"), codes(CREDIT)),
         _card("delinquency", n(2), "Delinquency, loans overdue (%)", mea("Current Value"), codes(DELINQUENCY)),
         _card("credit-rate", n(3), "Average rate of new credit (% a.a.)", mea("Current Value"), codes(CREDIT_RATE)),
         _line("credit-line", cell(0, 4, r2[0], r2[1]), "Credit outstanding (R$ million)",
@@ -278,7 +278,7 @@ def _banking_and_credit() -> Page:
               [mea("Monthly Value")], codes(DELINQUENCY, CREDIT_RATE), tooltip=True),
         _line("base-100", cell(0, 6, r3[0], r3[1]), "Credit and deposits, index (start of period = 100)",
               [mea("Index Base 100")], codes(CREDIT, DEMAND, SAVINGS, TIME_DEPOSITS), tooltip=True),
-        _columns("credit-yoy-columns", cell(6, 6, r3[0], r3[1]), "Credit outstanding, change in 12 months (%)",
+        _columns("credit-yoy-columns", cell(6, 6, r3[0], r3[1]), "Credit growth, 12 months (%)",
                  mea("YoY Change"), codes(CREDIT)),
     ]
     return Page("Banking and Credit", "visible", PAGE_W, PAGE_H, visuals)
@@ -337,9 +337,9 @@ def _statistical_intelligence() -> Page:
             col("DimCalendario", "Year"), mea("Avg Volatility 12M"), mea("Instability Rank"),
         ], sort=(mea("Instability Rank"), "Ascending")),
         Visual("metric-explorer", "lineChart", cell(8, 4, r4[0], r4[1]), title="Metric explorer", roles={
-            "Category": [col("DimCalendario", "YearMonth")], "Y": [mea(name) for name in METRIC_SELECTOR_MEASURES],
+            "Category": [col("DimCalendario", "MonthStart")], "Y": [mea(name) for name in METRIC_SELECTOR_MEASURES],
         }, parameters={"Y": col("Metric Selector", "Metric Selector Fields")},
-            sort=(col("DimCalendario", "YearMonth"), "Ascending")),
+            sort=(col("DimCalendario", "MonthStart"), "Ascending")),
     ]
     return Page("Statistical Intelligence", "visible", PAGE_W, PAGE_H, visuals)
 
@@ -386,9 +386,9 @@ def _tooltip() -> Page:
             col("DimIndicador", "Name"), mea("Current Value"), mea("MoM Change"), mea("YoY Change"),
         ]}),
         Visual("mini-line", "lineChart", (8, 104, w - 16, h - 112), title="Last 24 months", roles={
-            "Category": [col("DimCalendario", "YearMonth")], "Y": [mea("Monthly Value")],
+            "Category": [col("DimCalendario", "MonthStart")], "Y": [mea("Monthly Value")],
         }, filters=[Filter("last_months", col("DimCalendario", "Date"), (24,))],
-            sort=(col("DimCalendario", "YearMonth"), "Ascending")),
+            sort=(col("DimCalendario", "MonthStart"), "Ascending")),
     ]
     return Page("Tooltip", "tooltip", w, h, visuals, background=SURFACE)
 

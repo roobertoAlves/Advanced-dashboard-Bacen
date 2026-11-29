@@ -32,7 +32,7 @@ TABLE_COLUMNS = {
     "LogIngestao": ["IndicadorID", "Name", "Origem", "Linhas", "UltimaData", "DataHoraRefresh"],
     "DimCalendario": [
         "Date", "Year", "Quarter", "QuarterNumber", "Month", "MonthName",
-        "MonthShort", "Semester", "YearMonth", "YearMonthKey", "Weekday",
+        "MonthShort", "Semester", "YearMonth", "YearMonthKey", "MonthStart", "Weekday",
         "IsBusinessDay", "Government",
     ],
     "DimIndicadorComparacao": ["IndicadorID", "Name", "Category"],

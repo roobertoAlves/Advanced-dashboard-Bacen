@@ -3,10 +3,10 @@
   "name": "fd7db66a45ba8272f4e7",
   "position": {
     "x": 978,
-    "y": 192,
+    "y": 200,
     "z": 17,
     "width": 278,
-    "height": 72,
+    "height": 88,
     "tabOrder": 17
   },
   "visual": {
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "18D"
                 }
               }
             },
@@ -87,6 +87,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Last refresh'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

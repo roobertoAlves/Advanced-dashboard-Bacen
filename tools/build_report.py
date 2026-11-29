@@ -208,6 +208,7 @@ def _container_objects(visual: spec.Visual, pages_by_name: dict[str, str]) -> di
         objects["title"] = [{"properties": {"show": boolean(False)}}]
     else:
         objects["title"] = [{"properties": _title(visual)}]
+        objects["subTitle"] = [{"properties": {"show": boolean(False)}}]
     link = _link(visual, pages_by_name)
     if link:
         objects["visualLink"] = [{"properties": link}]
@@ -250,7 +251,7 @@ def _textbox_objects(visual: spec.Visual) -> dict:
 
 
 def _card_objects(visual: spec.Visual) -> dict:
-    size = {"narrative": 12, "card_small": 20}.get(visual.style, 28)
+    size = {"narrative": 12, "card_small": 18}.get(visual.style, 24)
     return {
         "labels": [{"properties": {"fontSize": double(size), "color": color(spec.TEXT)}}],
         "categoryLabels": [{"properties": {"show": boolean(False)}}],
@@ -273,9 +274,17 @@ def _slicer_objects(visual: spec.Visual) -> dict:
 def _chart_objects(visual: spec.Visual) -> dict:
     series = "Series" in visual.roles
     measures = len(visual.roles.get("Y", []))
-    return {"legend": [{"properties": {
+    objects = {"legend": [{"properties": {
         "show": boolean(series or measures > 1), "position": text("Bottom"),
+        "fontSize": double(9), "labelColor": color(spec.TEXT_SECONDARY),
     }}]}
+    axis = {"fontSize": double(9), "labelColor": color(spec.TEXT_SECONDARY), "showAxisTitle": boolean(False)}
+    category = dict(axis)
+    if any(getattr(ref, "name", None) == "MonthStart" for ref in visual.roles.get("Category", [])):
+        category["axisType"] = text("Continuous")
+    objects["categoryAxis"] = [{"properties": category}]
+    objects["valueAxis"] = [{"properties": dict(axis)}]
+    return objects
 
 
 def _objects(visual: spec.Visual) -> dict | None:
