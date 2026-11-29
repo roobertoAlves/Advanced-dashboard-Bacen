@@ -52,4 +52,7 @@ A unidade de `FatoIndicadores[Valor]` varia por série e está em `DimIndicador[
 | DimIndicadorComparacao | IndicadorID | inteiro (inferido do DAX) | - | Chave do indicador de comparação; aplicada à fato com `TREATAS`. | calculada DAX (`SELECTCOLUMNS` de DimIndicador) | - (tabela desconectada) |
 | DimIndicadorComparacao | Name | texto (inferido do DAX) | - | Nome em inglês do indicador de comparação. | calculada DAX (`SELECTCOLUMNS` de DimIndicador) | - |
 | DimIndicadorComparacao | Category | texto (inferido do DAX) | - | Grupo temático do indicador de comparação. | calculada DAX (`SELECTCOLUMNS` de DimIndicador) | - |
+| Metric Selector | Metric Selector | texto | - | Nome da métrica oferecida no segmentador do explorador de métricas (parâmetro de campos). | calculada DAX (`NAMEOF` de medidas de `_Measures`) | - (tabela desconectada) |
+| Metric Selector | Metric Selector Fields | texto (oculta) | - | Referência à medida escolhida, no formato `'_Measures'[Medida]`; é o que o parâmetro de campos projeta no visual. | calculada DAX (`NAMEOF`) | - |
+| Metric Selector | Metric Selector Order | inteiro (oculta) | - | Ordem de exibição das métricas no segmentador. | calculada DAX | - |
 | _Measures | Dummy | - (oculta) | - | Coluna de apoio da tabela calculada que hospeda as medidas; sem uso analítico. | calculada DAX | - |

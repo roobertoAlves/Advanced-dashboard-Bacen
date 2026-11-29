@@ -1,0 +1,9 @@
+// Gerado a partir do modelo TMDL (powerbi/BacenFinancialIntelligence.SemanticModel/definition). Nao edite este arquivo; edite o modelo e rode: python -m tools.export_from_tmdl
+
+{
+    ("Current Value", NAMEOF('_Measures'[Current Value]), 0),
+    ("YoY Change", NAMEOF('_Measures'[YoY Change]), 1),
+    ("MA 12M", NAMEOF('_Measures'[MA 12M]), 2),
+    ("12M Cumulative", NAMEOF('_Measures'[12M Cumulative]), 3),
+    ("Z-Score", NAMEOF('_Measures'[Z-Score]), 4)
+}

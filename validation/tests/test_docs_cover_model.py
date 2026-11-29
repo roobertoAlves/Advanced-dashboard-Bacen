@@ -42,7 +42,7 @@ def _relationships() -> list[tuple[str, str]]:
 def test_every_measure_is_documented():
     doc = _read("biblioteca-dax.md")
     measures = parse_tmdl_measures(TABLES_DIR / "_Measures.tmdl")
-    assert len(measures) == 48
+    assert len(measures) == 50
     missing = [
         m.name
         for m in measures

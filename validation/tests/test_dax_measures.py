@@ -24,6 +24,7 @@ REQUIRED = {
     ],
     "10 Change": [
         "Abs Change", "Pct Change", "MoM Change", "YoY Change", "Period Comparison", "Change Unit",
+        "Real Interest Rate ex-post", "Index Base 100",
     ],
     "20 Moving Averages": ["MA 3M", "MA 6M", "MA 12M"],
     "30 Cumulative": ["YTD Value", "12M Cumulative", "Period Cumulative"],

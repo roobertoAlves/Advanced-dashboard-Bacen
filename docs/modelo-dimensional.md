@@ -14,7 +14,8 @@ O modelo é um esquema estrela com uma fato longa e três dimensões ligadas a e
 | DimCalendario | Calendário diário | Tabela calculada DAX |
 | DimIndicadorComparacao | Cópia desconectada de DimIndicador para comparações | Tabela calculada DAX |
 | LogIngestao | Origem, contagem e última data por indicador no último refresh | Power Query |
-| _Measures | Hospeda as 48 medidas | Tabela calculada DAX |
+| Metric Selector | Parâmetro de campos que escolhe a métrica do explorador de métricas | Tabela calculada DAX |
+| _Measures | Hospeda as 50 medidas | Tabela calculada DAX |
 
 **Fato longa.** Todos os indicadores compartilham uma única tabela (`Data`, `IndicadorID`, `Valor`, `Origem`). Um único conjunto de medidas serve a todas as séries, e ranking, comparação e seleção de indicador ocorrem sem duplicar lógica. O custo é que comparar dois indicadores exige uma dimensão desconectada.
 
@@ -64,7 +65,7 @@ erDiagram
     }
 ```
 
-DimIndicadorComparacao aparece sem relação porque é desconectada.
+DimIndicadorComparacao aparece sem relação porque é desconectada. `Metric Selector` (parâmetro de campos) também é desconectada e não consta do diagrama.
 
 ## Tabelas
 
@@ -123,6 +124,10 @@ Calendário diário, calculado em DAX com `CALENDAR` e `ADDCOLUMNS`.
 ### DimIndicadorComparacao
 
 Cópia desconectada (`SELECTCOLUMNS` de DimIndicador) com `IndicadorID`, `Name` e `Category`.
+
+### Metric Selector
+
+Parâmetro de campos desconectado com as métricas `Current Value`, `YoY Change`, `MA 12M`, `12M Cumulative` e `Z-Score`. Colunas: `Metric Selector` (nome exibido), `Metric Selector Fields` (oculta, referência à medida) e `Metric Selector Order` (oculta, ordenação). O segmentador desta tabela troca a medida plotada no explorador de métricas da página Statistical Intelligence.
 
 ### LogIngestao
 

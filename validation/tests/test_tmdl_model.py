@@ -36,6 +36,7 @@ TABLE_COLUMNS = {
         "IsBusinessDay", "Government",
     ],
     "DimIndicadorComparacao": ["IndicadorID", "Name", "Category"],
+    "Metric Selector": ["Metric Selector", "Metric Selector Fields", "Metric Selector Order"],
     "_Measures": ["Dummy"],
 }
 M_TABLES = {
@@ -67,6 +68,8 @@ HIDDEN_COLUMNS = {
     ("DimIndicador", "FonteID"),
     ("LogIngestao", "IndicadorID"),
     ("_Measures", "Dummy"),
+    ("Metric Selector", "Metric Selector Fields"),
+    ("Metric Selector", "Metric Selector Order"),
 }
 SORT_BY = {
     ("DimCalendario", "MonthName"): "Month",
@@ -344,7 +347,7 @@ def test_database_and_model_settings():
 
 def test_model_refs_every_table_file():
     model = _text(DEF_DIR / "model.tmdl")
-    refs = set(re.findall(r"^ref table (.+)$", model, flags=re.M))
+    refs = {r.strip("'") for r in re.findall(r"^ref table (.+)$", model, flags=re.M)}
     files = {p.stem for p in TABLES_DIR.glob("*.tmdl")}
     assert refs == files == set(TABLE_COLUMNS)
 
@@ -365,7 +368,8 @@ def test_model_query_order_lists_all_m_queries():
 @pytest.mark.parametrize("table", TABLE_COLUMNS)
 def test_table_declares_expected_columns(table):
     text = _table_text(table)
-    assert text.startswith(f"table {table}\n") or f"\ntable {table}\n" in text
+    declared = f"'{table}'" if " " in table else table
+    assert text.startswith(f"table {declared}\n") or f"\ntable {declared}\n" in text
     assert list(_blocks(text, "column", 1)) == TABLE_COLUMNS[table]
 
 
@@ -424,6 +428,19 @@ def test_comparison_table_dax():
     body = _blocks(_table_text("DimIndicadorComparacao"), "partition", 1)["DimIndicadorComparacao"]
     source = "\n".join(body)
     assert "SELECTCOLUMNS(" in source and "DimIndicador[Category]" in source
+
+
+def test_metric_selector_is_a_field_parameter():
+    text = _table_text("Metric Selector")
+    assert "\tpartition 'Metric Selector' = calculated\n" in text
+    assert "ParameterMetadata" in text
+    fields = _props(_blocks(text, "column", 1)["Metric Selector Fields"], 2)
+    assert fields["sourceColumn"] == "[Value2]"
+    for metric in ("Current Value", "YoY Change", "MA 12M", "12M Cumulative", "Z-Score"):
+        assert f"NAMEOF('_Measures'[{metric}])" in text
+    measures = {m for m in re.findall(r"^\tmeasure '?([^'=]+?)'? =", _table_text("_Measures"), flags=re.M)}
+    for metric in re.findall(r"NAMEOF\('_Measures'\[([^\]]+)\]\)", text):
+        assert metric in measures
 
 
 def test_measures_table_has_record_count():

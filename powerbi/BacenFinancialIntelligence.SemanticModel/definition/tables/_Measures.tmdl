@@ -210,6 +210,28 @@ table _Measures
 		displayFolder: 10 Change
 		lineageTag: 41773157-b061-476d-b59d-be27e1cc55c9
 
+	/// Illustrative ex-post real interest rate: Selic target minus IPCA in 12 months, both read in the month of their own last observation, in percentage points.
+	/// It does not depend on the indicator chosen on the page; BLANK when either series has no value.
+	measure 'Real Interest Rate ex-post' =
+			VAR _selic = CALCULATE([Current Value], REMOVEFILTERS(DimIndicador), DimIndicador[CodigoSGS] = 432)
+			VAR _ipca = CALCULATE([Current Value], REMOVEFILTERS(DimIndicador), DimIndicador[CodigoSGS] = 13522)
+			RETURN
+			    IF(NOT ISBLANK(_selic) && NOT ISBLANK(_ipca), _selic - _ipca)
+		formatString: 0.00
+		displayFolder: 10 Change
+		lineageTag: 5e8cf741-994d-4dff-9873-f717f343d730
+
+	/// Monthly Value rebased so that the first month of the selected period equals 100, to compare series with different units on one axis.
+	/// BLANK when either value is missing or the starting value is zero; meant for Stock and Flow series, not for rates.
+	measure 'Index Base 100' =
+			VAR _value = [Monthly Value]
+			VAR _start = CALCULATE([Period Start Value], ALLSELECTED(DimCalendario))
+			RETURN
+			    IF(NOT ISBLANK(_value) && NOT ISBLANK(_start), DIVIDE(_value, _start) * 100)
+		formatString: #,0.0
+		displayFolder: 10 Change
+		lineageTag: 7bfe7dc3-b674-4395-9bf3-daa6517f6d13
+
 	/// Average of the last 3 monthly values ending in the month of Last Date, ignoring the period filter.
 	/// BLANK when any of the 3 months has no value.
 	measure 'MA 3M' =

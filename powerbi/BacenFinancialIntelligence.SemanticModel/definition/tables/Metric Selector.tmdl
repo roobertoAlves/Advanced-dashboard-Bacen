@@ -1,0 +1,50 @@
+/// Field parameter that lets the report switch the metric plotted in the metric explorer chart.
+table 'Metric Selector'
+	lineageTag: 864ca5bb-f05e-492f-a843-da05a7caf9a1
+
+	/// Display name of the metric offered in the slicer.
+	column 'Metric Selector'
+		lineageTag: 657f1c15-a351-4f36-ab69-e6a809beee2f
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Metric Selector Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Metric Selector Fields'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Metric Selector Fields'
+		isHidden
+		lineageTag: 380614f4-b75a-43df-8b0f-cc263efc1359
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Metric Selector Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Metric Selector Order'
+		isHidden
+		formatString: 0
+		lineageTag: 7a490e94-8921-450c-97f0-ab276e4c75d4
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Metric Selector' = calculated
+		mode: import
+		source =
+				{
+				    ("Current Value", NAMEOF('_Measures'[Current Value]), 0),
+				    ("YoY Change", NAMEOF('_Measures'[YoY Change]), 1),
+				    ("MA 12M", NAMEOF('_Measures'[MA 12M]), 2),
+				    ("12M Cumulative", NAMEOF('_Measures'[12M Cumulative]), 3),
+				    ("Z-Score", NAMEOF('_Measures'[Z-Score]), 4)
+				}

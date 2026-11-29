@@ -19,6 +19,7 @@ ref table FatoIndicadores
 ref table LogIngestao
 ref table DimCalendario
 ref table DimIndicadorComparacao
+ref table 'Metric Selector'
 ref table _Measures
 
 ref cultureInfo en-US

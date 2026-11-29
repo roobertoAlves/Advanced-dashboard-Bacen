@@ -1,6 +1,6 @@
 # Biblioteca DAX
 
-Catálogo das 48 medidas da tabela `_Measures` do modelo semântico. O TMDL em `powerbi/BacenFinancialIntelligence.SemanticModel/definition/tables/_Measures.tmdl` é a fonte da verdade; as cópias legíveis ficam em `dax/` e são geradas por `python -m tools.export_from_tmdl`.
+Catálogo das 50 medidas da tabela `_Measures` do modelo semântico. O TMDL em `powerbi/BacenFinancialIntelligence.SemanticModel/definition/tables/_Measures.tmdl` é a fonte da verdade; as cópias legíveis ficam em `dax/` e são geradas por `python -m tools.export_from_tmdl`.
 
 ## Convenções
 
@@ -163,6 +163,24 @@ Variações entre meses e entre o início e o fim do período.
 - **Lógica**: `SWITCH` por ChangeType: p.p. para Rate e Level; % para Stock e Flow.
 - **Interpretação**: Acompanha Period Comparison e as narrativas.
 - **Limitações**: BLANK sem um único ChangeType no contexto.
+- **Caso de teste**: Verificação manual no Desktop
+
+### Real Interest Rate ex-post
+
+- **Finalidade**: Juro real ex-post ilustrativo, usado na página Monetary Policy.
+- **Lógica**: `Current Value` da meta Selic (432) menos `Current Value` do IPCA em 12 meses (13522), cada um lido no mês da sua própria última observação, com `REMOVEFILTERS(DimIndicador)`.
+- **Interpretação**: Pontos percentuais; independe do indicador escolhido na página.
+- **Limitações**: Diferença simples, não a razão `(1 + i) / (1 + pi) - 1`; a inflação é realizada, não esperada. BLANK se qualquer das séries não tem valor.
+- **Formato**: `0.00`
+- **Caso de teste**: Verificação manual no Desktop
+
+### Index Base 100
+
+- **Finalidade**: Reescala o valor mensal para 100 no primeiro mês do período, para comparar séries de unidades diferentes no mesmo eixo.
+- **Lógica**: `DIVIDE(Monthly Value, Period Start Value) * 100`, com `Period Start Value` calculado sob `ALLSELECTED(DimCalendario)` para que o ponto de partida seja o início do período, e não o mês da linha.
+- **Interpretação**: 100 é o início do período selecionado; 120 significa alta de 20 por cento sobre o início.
+- **Limitações**: Indicado para Stock e Flow; não use em taxas. BLANK se o valor inicial é zero ou ausente.
+- **Formato**: `#,0.0`
 - **Caso de teste**: Verificação manual no Desktop
 
 

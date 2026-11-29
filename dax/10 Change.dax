@@ -90,3 +90,21 @@ SWITCH(
     "Stock", "%",
     "Flow", "%"
 )
+
+// Illustrative ex-post real interest rate: Selic target minus IPCA in 12 months, both read in the month of their own last observation, in percentage points.
+// It does not depend on the indicator chosen on the page; BLANK when either series has no value.
+// formatString: 0.00
+Real Interest Rate ex-post =
+VAR _selic = CALCULATE([Current Value], REMOVEFILTERS(DimIndicador), DimIndicador[CodigoSGS] = 432)
+VAR _ipca = CALCULATE([Current Value], REMOVEFILTERS(DimIndicador), DimIndicador[CodigoSGS] = 13522)
+RETURN
+    IF(NOT ISBLANK(_selic) && NOT ISBLANK(_ipca), _selic - _ipca)
+
+// Monthly Value rebased so that the first month of the selected period equals 100, to compare series with different units on one axis.
+// BLANK when either value is missing or the starting value is zero; meant for Stock and Flow series, not for rates.
+// formatString: #,0.0
+Index Base 100 =
+VAR _value = [Monthly Value]
+VAR _start = CALCULATE([Period Start Value], ALLSELECTED(DimCalendario))
+RETURN
+    IF(NOT ISBLANK(_value) && NOT ISBLANK(_start), DIVIDE(_value, _start) * 100)
