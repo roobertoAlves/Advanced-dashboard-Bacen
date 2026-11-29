@@ -3,10 +3,10 @@
   "name": "8a883d647970b29c878d",
   "position": {
     "x": 880,
-    "y": 256,
+    "y": 280,
     "z": 19,
     "width": 376,
-    "height": 232,
+    "height": 200,
     "tabOrder": 19
   },
   "visual": {
@@ -173,6 +173,13 @@
               }
             },
             "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "gridlineShow": {
               "expr": {
                 "Literal": {
                   "Value": "false"

@@ -155,6 +155,13 @@
                 }
               }
             },
+            "gridlineShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
             "axisType": {
               "expr": {
                 "Literal": {
@@ -242,7 +249,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Delinquency and average rate of new credit (%)'"
+                  "Value": "'Delinquency and new credit rate (%)'"
                 }
               }
             },

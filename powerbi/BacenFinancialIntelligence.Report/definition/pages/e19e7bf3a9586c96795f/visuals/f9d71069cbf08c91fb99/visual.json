@@ -3,10 +3,10 @@
   "name": "f9d71069cbf08c91fb99",
   "position": {
     "x": 96,
-    "y": 152,
+    "y": 180,
     "z": 13,
     "width": 278,
-    "height": 88,
+    "height": 84,
     "tabOrder": 13
   },
   "visual": {
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "32D"
+                  "Value": "30D"
                 }
               }
             },

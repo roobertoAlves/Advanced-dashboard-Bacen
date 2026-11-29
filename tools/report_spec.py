@@ -260,7 +260,7 @@ def _monetary_policy() -> Page:
         _card("selic", n(0), "Selic target (% a.a.)", mea("Current Value"), codes(SELIC)),
         _card("selic-effective", n(1), "Selic, annualized (% a.a.)", mea("Current Value"), codes(SELIC_EFFECTIVE)),
         _card("real-rate", n(2), "Real interest rate, ex-post (p.p.)", mea("Real Interest Rate ex-post")),
-        _card("selic-change", n(3), "Latest monthly change of the target (p.p.)", mea("Abs Change"), codes(SELIC)),
+        _card("selic-change", n(3), "Last target change (p.p.)", mea("Abs Change"), codes(SELIC)),
         _line("target-vs-effective", cell(0, 8, r2[0], r2[1]), "Selic target and effective rate",
               [mea("Monthly Value")], codes(SELIC, SELIC_EFFECTIVE), tooltip=True),
         _table("target-changes", cell(8, 4, r2[0], r2[1]), "Changes of the Selic target",
@@ -281,12 +281,12 @@ def _banking_and_credit() -> Page:
         _card("credit", n(0), "Credit outstanding (R$ million)", mea("Current Value"), codes(CREDIT)),
         _card("credit-yoy", n(1), "Credit growth, 12 months (%)", mea("YoY Change"), codes(CREDIT)),
         _card("delinquency", n(2), "Delinquency, loans overdue (%)", mea("Current Value"), codes(DELINQUENCY)),
-        _card("credit-rate", n(3), "Average rate of new credit (% a.a.)", mea("Current Value"), codes(CREDIT_RATE)),
+        _card("credit-rate", n(3), "Avg. new credit rate (% a.a.)", mea("Current Value"), codes(CREDIT_RATE)),
         _line("credit-line", cell(0, 4, r2[0], r2[1]), "Credit outstanding (R$ million)",
               [mea("Monthly Value")], codes(CREDIT), tooltip=True),
         _line("deposits-line", cell(4, 4, r2[0], r2[1]), "Deposits (R$ thousand)",
               [mea("Monthly Value")], codes(DEMAND, SAVINGS, TIME_DEPOSITS), tooltip=True),
-        _line("delinquency-rate", cell(8, 4, r2[0], r2[1]), "Delinquency and average rate of new credit (%)",
+        _line("delinquency-rate", cell(8, 4, r2[0], r2[1]), "Delinquency and new credit rate (%)",
               [mea("Monthly Value")], codes(DELINQUENCY, CREDIT_RATE), tooltip=True),
         _line("base-100", cell(0, 6, r3[0], r3[1]), "Credit and deposits, index (start of period = 100)",
               [mea("Index Base 100")], codes(CREDIT, DEMAND, SAVINGS, TIME_DEPOSITS), tooltip=True),
@@ -303,7 +303,7 @@ def _inflation() -> Page:
         _card("ipca", n(0), "IPCA, latest month (%)", mea("Current Value"), codes(IPCA)),
         _card("ipca12", n(1), "IPCA in 12 months (%)", mea("Current Value"), codes(IPCA_12M)),
         _card("ipca-ytd", n(2), "IPCA, year to date (%)", mea("YTD Value"), codes(IPCA)),
-        _card("real-value", n(3), "Real value of 100 reais at the start of the period", mea("Real Value of 100 BRL"),
+        _card("real-value", n(3), "Real value of R$ 100 (start)", mea("Real Value of 100 BRL"),
               codes(IPCA)),
         _columns("ipca-columns", cell(0, 6, r2[0], r2[1]), "IPCA, monthly (%)", mea("Monthly Value"), codes(IPCA)),
         _line("ipca12-line", cell(6, 6, r2[0], r2[1]), "IPCA in 12 months (%)", [mea("Monthly Value")],
@@ -319,7 +319,7 @@ def _inflation() -> Page:
 
 
 def _statistical_intelligence() -> Page:
-    r1, r2, r3, r4 = stack(56, 88, 232, None)
+    r1, r2, r3, r4 = stack(84, 84, 200, None)
     n = lambda i: cell(3 * i, 3, r2[0], r2[1])  # noqa: E731
     visuals = _chrome("Statistical Intelligence", "Statistical Intelligence") + [
         Visual("slicer-indicator", "slicer", cell(0, 4, r1[0], r1[1]), roles={"Values": [col("DimIndicador", "Name")]},

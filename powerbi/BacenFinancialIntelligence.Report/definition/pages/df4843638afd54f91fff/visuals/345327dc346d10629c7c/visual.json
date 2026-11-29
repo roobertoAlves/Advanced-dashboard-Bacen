@@ -137,6 +137,13 @@
                 }
               }
             },
+            "gridlineShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
             "axisType": {
               "expr": {
                 "Literal": {
