@@ -38,6 +38,19 @@ API SGS (BACEN) ----> Power Query (M) ----> Modelo semantico (TMDL) ----> Relato
 | Statistical Intelligence | Correlacoes, medias moveis, desvio padrao, volatilidade, outliers e tendencias |
 | Data Quality and Sources | Fontes, codigos SGS, ultima observacao, contagem de registros, lacunas e origem dos dados |
 
+## Capturas do relatorio
+
+Capturas feitas no Power BI Desktop com dados reais da API SGS.
+
+![Executive Overview](assets/screenshots/01-executive-overview.jpg)
+![Monetary Policy](assets/screenshots/02-monetary-policy.jpg)
+![Banking and Credit](assets/screenshots/03-banking-and-credit.jpg)
+![Inflation and Purchasing Power](assets/screenshots/04-inflation-purchasing-power.jpg)
+![Statistical Intelligence](assets/screenshots/05-statistical-intelligence.jpg)
+![Data Quality and Sources](assets/screenshots/06-data-quality.jpg)
+
+O relatorio inclui ainda duas paginas ocultas: Tooltip e Series Explorer (drill-through).
+
 ## Fontes de dados
 
 - Banco Central do Brasil, Sistema Gerenciador de Series Temporais (SGS): https://www.bcb.gov.br/
@@ -56,8 +69,7 @@ validation/     harness de validacao em Python e testes
 tools/          geradores: export do TMDL (dax, powerquery) e relatorio PBIR
 data/snapshot/  snapshot CSV de fallback, datado
 docs/           documentacao tecnica e de fases
-assets/         imagens das paginas do relatorio
-presentation/   apresentacao executiva
+assets/         tema do relatorio e capturas das paginas
 ```
 
 ## Como executar
@@ -65,7 +77,8 @@ presentation/   apresentacao executiva
 1. Instale o Power BI Desktop (versao 2025 ou posterior) e habilite, em Opcoes > Recursos em versao previa, o formato de projeto PBIP e o formato de relatorio aprimorado (PBIR).
 2. Abra `powerbi/BacenFinancialIntelligence.pbip`.
 3. Atualize os dados. As consultas acessam a API SGS diretamente; se a API estiver indisponivel, o snapshot em `data/snapshot/` e utilizado e a origem e sinalizada na pagina Data Quality and Sources.
-4. Para regenerar o snapshot e o relatorio de validacao, execute o harness em `validation/` (instrucoes no manual de atualizacao).
+4. Se os caminhos dos parametros `pCaminhoSnapshot` e `pCaminhoSeed` apontarem para outra maquina, ajuste-os para a pasta local do repositorio.
+5. Para regenerar o snapshot e o relatorio de validacao, execute o harness em `validation/` (instrucoes no manual de atualizacao).
 
 ## Metodologia
 
@@ -75,7 +88,7 @@ Principios adotados: fontes oficiais, nenhum dado inventado, distincao entre dad
 
 ## Status
 
-Em desenvolvimento. Fase atual: 1, pesquisa e especificacao.
+Modelo, medidas DAX (50), relatorio de 6 paginas e harness de validacao concluidos e verificados no Power BI Desktop. Os testes automatizados (`python -m pytest validation -q`) cobrem ingestao, modelo, tema e definicao do relatorio. Pendente: relatorio de validacao consolidado e apresentacao executiva.
 
 ## Autor
 
