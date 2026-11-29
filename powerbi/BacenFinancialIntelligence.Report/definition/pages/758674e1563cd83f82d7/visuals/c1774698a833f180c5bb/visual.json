@@ -3,10 +3,10 @@
   "name": "c1774698a833f180c5bb",
   "position": {
     "x": 96,
-    "y": 16,
+    "y": 12,
     "z": 7,
-    "width": 572,
-    "height": 44,
+    "width": 670,
+    "height": 60,
     "tabOrder": 7
   },
   "visual": {
@@ -22,8 +22,20 @@
                     "value": "Data Quality and Sources",
                     "textStyle": {
                       "fontFamily": "'Segoe UI Semibold', 'Segoe UI', sans-serif",
-                      "fontSize": "20pt",
-                      "color": "#E6EEF2"
+                      "fontSize": "22pt",
+                      "color": "#F4F8FA"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Freshness, coverage and origin of every series loaded into the model",
+                    "textStyle": {
+                      "fontFamily": "'Segoe UI', sans-serif",
+                      "fontSize": "11pt",
+                      "color": "#C9D6DD"
                     }
                   }
                 ]

@@ -40,9 +40,10 @@ ACTIVE_ROLES = {
     "slicer": {"Values"},
 }
 TEXT_STYLES = {
-    "title": {"fontFamily": f"'{FONT_SEMIBOLD}', '{FONT}', sans-serif", "fontSize": "20pt", "color": spec.TEXT},
-    "heading": {"fontFamily": f"'{FONT_SEMIBOLD}', '{FONT}', sans-serif", "fontSize": "12pt", "color": spec.TEXT},
-    "body": {"fontFamily": f"'{FONT}', sans-serif", "fontSize": "11pt", "color": spec.TEXT_SECONDARY},
+    "title": {"fontFamily": f"'{FONT_SEMIBOLD}', '{FONT}', sans-serif", "fontSize": "22pt", "color": spec.TEXT},
+    "subtitle": {"fontFamily": f"'{FONT}', sans-serif", "fontSize": "11pt", "color": spec.TEXT_SECONDARY},
+    "heading": {"fontFamily": f"'{FONT_SEMIBOLD}', '{FONT}', sans-serif", "fontSize": "13pt", "color": spec.TEXT},
+    "body": {"fontFamily": f"'{FONT}', sans-serif", "fontSize": "12pt", "color": spec.TEXT_SECONDARY},
     "bar": {"fontFamily": f"'{FONT_SEMIBOLD}', '{FONT}', sans-serif", "fontSize": "10pt", "color": spec.TEXT},
 }
 
@@ -173,7 +174,8 @@ def selection_filter(f: spec.Field, value: str) -> dict:
 
 def _title(visual: spec.Visual) -> dict:
     if visual.title and visual.type not in ("actionButton", "textbox"):
-        return {"show": boolean(True), "text": text(visual.title)}
+        return {"show": boolean(True), "text": text(visual.title), "fontColor": color(spec.TEXT),
+                "fontSize": double(13), "bold": boolean(True), "fontFamily": text(FONT_SEMIBOLD)}
     return {"show": boolean(False)}
 
 
@@ -209,6 +211,8 @@ def _container_objects(visual: spec.Visual, pages_by_name: dict[str, str]) -> di
     else:
         objects["title"] = [{"properties": _title(visual)}]
         objects["subTitle"] = [{"properties": {"show": boolean(False)}}]
+        objects["border"] = [{"properties": {"show": boolean(True), "color": color(spec.BORDER), "radius": double(8)}}]
+        objects["padding"] = [{"properties": {"top": double(8), "bottom": double(8), "left": double(12), "right": double(12)}}]
     link = _link(visual, pages_by_name)
     if link:
         objects["visualLink"] = [{"properties": link}]
@@ -251,9 +255,10 @@ def _textbox_objects(visual: spec.Visual) -> dict:
 
 
 def _card_objects(visual: spec.Visual) -> dict:
-    size = {"narrative": 12, "card_small": 18}.get(visual.style, 24)
+    size = {"narrative": 14, "card_small": 22}.get(visual.style, 32)
     return {
-        "labels": [{"properties": {"fontSize": double(size), "color": color(spec.TEXT)}}],
+        "labels": [{"properties": {"fontSize": double(size), "color": color(spec.TEXT),
+                                   "fontFamily": text(FONT_SEMIBOLD)}}],
         "categoryLabels": [{"properties": {"show": boolean(False)}}],
     }
 
@@ -276,15 +281,40 @@ def _chart_objects(visual: spec.Visual) -> dict:
     measures = len(visual.roles.get("Y", []))
     objects = {"legend": [{"properties": {
         "show": boolean(series or measures > 1), "position": text("Bottom"),
-        "fontSize": double(9), "labelColor": color(spec.TEXT_SECONDARY),
+        "fontSize": double(11), "labelColor": color(spec.TEXT_SECONDARY),
     }}]}
-    axis = {"fontSize": double(9), "labelColor": color(spec.TEXT_SECONDARY), "showAxisTitle": boolean(False)}
+    axis = {"fontSize": double(11), "labelColor": color(spec.TEXT_SECONDARY), "showAxisTitle": boolean(False)}
     category = dict(axis)
     if any(getattr(ref, "name", None) == "MonthStart" for ref in visual.roles.get("Category", [])):
         category["axisType"] = text("Continuous")
     objects["categoryAxis"] = [{"properties": category}]
-    objects["valueAxis"] = [{"properties": dict(axis)}]
+    objects["valueAxis"] = [{"properties": dict(axis, gridlineColor=color(spec.GRID))}]
+    if visual.type == "lineChart":
+        objects["lineStyles"] = [{"properties": {"strokeWidth": double(3), "showMarker": boolean(False)}}]
     return objects
+
+
+def _table_objects(visual: spec.Visual) -> dict:
+    header = {"fontColor": color(spec.TEXT), "backColor": color(spec.BG), "fontSize": double(11),
+              "bold": boolean(True), "fontFamily": text(FONT_SEMIBOLD)}
+    values = {"fontColor": color(spec.TEXT), "backColor": color(spec.SURFACE),
+              "fontSize": double(11), "fontFamily": text(FONT)}
+    objects = {"columnHeaders": [{"properties": header}], "values": [{"properties": values}],
+               "grid": [{"properties": {"gridHorizontal": boolean(True), "gridVertical": boolean(False),
+                                         "gridHorizontalColor": color(spec.GRID), "rowPadding": double(4)}}]}
+    if visual.type == "pivotTable":
+        objects["rowHeaders"] = [{"properties": dict(header, backColor=color(spec.SURFACE))}]
+    return objects
+
+
+def _other_objects(visual: spec.Visual) -> dict:
+    axis = {"fontSize": double(11), "labelColor": color(spec.TEXT_SECONDARY)}
+    if visual.type == "scatterChart":
+        return {"categoryAxis": [{"properties": dict(axis)}], "valueAxis": [{"properties": dict(axis)}]}
+    if visual.type == "multiRowCard":
+        return {"dataLabels": [{"properties": {"fontSize": double(16), "color": color(spec.TEXT)}}],
+                "cardTitle": [{"properties": {"fontSize": double(11), "color": color(spec.TEXT_SECONDARY)}}]}
+    return {}
 
 
 def _objects(visual: spec.Visual) -> dict | None:
@@ -298,7 +328,9 @@ def _objects(visual: spec.Visual) -> dict | None:
         return _slicer_objects(visual)
     if visual.type in ("lineChart", "clusteredColumnChart"):
         return _chart_objects(visual)
-    return None
+    if visual.type in ("tableEx", "pivotTable"):
+        return _table_objects(visual)
+    return _other_objects(visual) or None
 
 
 # --------------------------------------------------------------------------- arquivos

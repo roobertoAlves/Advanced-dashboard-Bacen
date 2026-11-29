@@ -24,7 +24,7 @@ def test_six_data_colors():
 def test_text_contrast_aa():
     assert contrast(THEME["foreground"], THEME["background"]) >= 4.5
     for cls in THEME["textClasses"].values():
-        assert contrast(cls["color"], "#12303D") >= 4.5
+        assert contrast(cls["color"], "#143545") >= 4.5
 
 
 def test_data_colors_vs_surface_3_to_1():

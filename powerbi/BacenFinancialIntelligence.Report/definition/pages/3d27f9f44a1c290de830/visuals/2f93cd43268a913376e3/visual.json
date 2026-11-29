@@ -22,8 +22,8 @@
                     "value": "Series Explorer",
                     "textStyle": {
                       "fontFamily": "'Segoe UI Semibold', 'Segoe UI', sans-serif",
-                      "fontSize": "20pt",
-                      "color": "#E6EEF2"
+                      "fontSize": "22pt",
+                      "color": "#F4F8FA"
                     }
                   }
                 ]

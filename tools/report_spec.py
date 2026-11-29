@@ -14,9 +14,11 @@ MARGIN, GUTTER, COLS = 24, 16, 12
 NAV_W = 72
 
 BG = "#0B1F2A"
-SURFACE = "#12303D"
-TEXT = "#E6EEF2"
-TEXT_SECONDARY = "#9FB3BD"
+SURFACE = "#143545"
+TEXT = "#F4F8FA"
+TEXT_SECONDARY = "#C9D6DD"
+GRID = "#2C4A5A"
+BORDER = "#2F5568"
 NEUTRAL = "#8A9BA6"
 # Paleta categorica validada (dataviz validate_palette, dark, superficie BG)
 CATEGORICAL = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c"]
@@ -145,6 +147,15 @@ def bookmark_id(page_name: str) -> str:
 # --------------------------------------------------------------------------- grade
 
 TOP, BOTTOM = 80, PAGE_H - 16
+PAGE_SUBTITLES = {
+    "Executive Overview": "Key Brazilian macro indicators from the Central Bank open data service",
+    "Monetary Policy": "Selic target and effective rate against inflation, and the resulting real interest rate",
+    "Banking and Credit": "Credit stock, deposits, delinquency and average lending rates",
+    "Inflation and Purchasing Power": "Monthly, trailing-year and year-to-date inflation, and what a real is worth over time",
+    "Statistical Intelligence": "Correlation, moving averages, outliers and volatility across indicators",
+    "Data Quality and Sources": "Freshness, coverage and origin of every series loaded into the model",
+}
+
 NAV_LABELS = {
     "Executive Overview": "Overview",
     "Monetary Policy": "Policy",
@@ -182,8 +193,9 @@ def _chrome(page: str, title: str) -> list[Visual]:
             action=("PageNavigation", target), style="nav_active" if target == page else "nav",
         ))
     visuals += [
-        Visual("title", "textbox", cell(0, 6, 16, 44), paragraphs=[(title, "title")], style="ghost"),
-        Visual("reset", "actionButton", cell(6, 2, 22, 32), title="Reset filters",
+        Visual("title", "textbox", cell(0, 7, 12, 60),
+               paragraphs=[(title, "title"), (PAGE_SUBTITLES[title], "subtitle")], style="ghost"),
+        Visual("reset", "actionButton", cell(7, 1, 22, 32), title="Reset filters",
                action=("Bookmark", page), style="ghost_button"),
         Visual("period", "slicer", cell(8, 4, 12, 56), roles={"Values": [col("DimCalendario", "Date")]},
                title="Period", sync=SYNC_GROUP, mode="Between"),

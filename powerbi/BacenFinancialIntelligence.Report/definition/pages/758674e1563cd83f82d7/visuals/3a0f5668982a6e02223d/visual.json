@@ -22,8 +22,8 @@
                     "value": "Method",
                     "textStyle": {
                       "fontFamily": "'Segoe UI Semibold', 'Segoe UI', sans-serif",
-                      "fontSize": "12pt",
-                      "color": "#E6EEF2"
+                      "fontSize": "13pt",
+                      "color": "#F4F8FA"
                     }
                   }
                 ]
@@ -34,8 +34,8 @@
                     "value": "Values come from the Time Series Management System of the Central Bank of Brazil. Daily series are reduced to one value per month by the rule of each indicator: last observation, average or sum. When the interface is unavailable, a saved snapshot is used and the table shows it. Statistics are descriptive; correlation does not imply causation.",
                     "textStyle": {
                       "fontFamily": "'Segoe UI', sans-serif",
-                      "fontSize": "11pt",
-                      "color": "#9FB3BD"
+                      "fontSize": "12pt",
+                      "color": "#C9D6DD"
                     }
                   }
                 ]
@@ -74,7 +74,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#12303D'"
+                      "Value": "'#143545'"
                     }
                   }
                 }
