@@ -96,7 +96,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Quality'"
+                  "Value": "'Data'"
                 }
               }
             },

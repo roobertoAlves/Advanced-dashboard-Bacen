@@ -96,7 +96,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Inflation'"
+                  "Value": "'Prices'"
                 }
               }
             },

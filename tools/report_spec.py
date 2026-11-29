@@ -157,12 +157,12 @@ PAGE_SUBTITLES = {
 }
 
 NAV_LABELS = {
-    "Executive Overview": "Overview",
+    "Executive Overview": "Home",
     "Monetary Policy": "Policy",
     "Banking and Credit": "Credit",
-    "Inflation and Purchasing Power": "Inflation",
+    "Inflation and Purchasing Power": "Prices",
     "Statistical Intelligence": "Stats",
-    "Data Quality and Sources": "Quality",
+    "Data Quality and Sources": "Data",
 }
 
 
