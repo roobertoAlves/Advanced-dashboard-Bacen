@@ -78,19 +78,3 @@ assets/         tema do relatorio e capturas das paginas
 3. Atualize os dados. As consultas acessam a API SGS diretamente; se a API estiver indisponivel, o snapshot em `data/snapshot/` e utilizado e a origem e sinalizada na pagina Data Quality and Sources.
 4. Se os caminhos dos parametros `pCaminhoSnapshot` e `pCaminhoSeed` apontarem para outra maquina, ajuste-os para a pasta local do repositorio.
 5. Para regenerar o snapshot e o relatorio de validacao, execute o harness em `validation/` (`python -m validation.build_snapshot` e `python -m validation.report`).
-
-## Metodologia
-
-O desenvolvimento segue oito fases: pesquisa e especificacao, engenharia de dados, modelagem, DAX, visualizacao, inteligencia analitica, QA e documentacao. Cada fase e encerrada com registro de decisoes tecnicas, problemas encontrados, testes realizados e criterios de aceite.
-
-Principios adotados: fontes oficiais, nenhum dado inventado, distincao entre dados nominais e reais, distincao entre correlacao e causalidade, documentacao das limitacoes estatisticas e nenhuma funcionalidade declarada concluida sem teste.
-
-## Status
-
-Modelo, medidas DAX (50), relatorio de 6 paginas e harness de validacao concluidos e verificados no Power BI Desktop. Os testes automatizados (`python -m pytest validation -q`) cobrem ingestao, modelo, tema e definicao do relatorio.
-
-## Autor
-
-Jose Roberto Junior Alves Damasceno
-Estudante de Analise e Desenvolvimento de Sistemas, IFSP Campus Guarulhos
-GitHub: https://github.com/roobertoAlves
