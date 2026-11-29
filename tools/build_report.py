@@ -255,7 +255,7 @@ def _textbox_objects(visual: spec.Visual) -> dict:
 
 
 def _card_objects(visual: spec.Visual) -> dict:
-    size = {"narrative": 14, "card_small": 20}.get(visual.style, 30)
+    size = {"narrative": 14, "card_small": 18}.get(visual.style, 26)
     return {
         "labels": [{"properties": {"fontSize": double(size), "color": color(spec.TEXT),
                                    "fontFamily": text(FONT_SEMIBOLD)}}],
@@ -264,7 +264,10 @@ def _card_objects(visual: spec.Visual) -> dict:
 
 
 def _slicer_objects(visual: spec.Visual) -> dict:
-    objects = {"data": [{"properties": {"mode": text(visual.mode or "Dropdown")}}]}
+    objects = {"data": [{"properties": {"mode": text(visual.mode or "Dropdown")}}],
+               "header": [{"properties": {"show": boolean(False)}}],
+               "items": [{"properties": {"fontSize": double(12), "fontColor": color(spec.TEXT),
+                                          "background": color(spec.SURFACE)}}]}
     if visual.mode == "Dropdown":
         objects["selection"] = [{"properties": {
             "singleSelect": boolean(visual.selection is not None),
