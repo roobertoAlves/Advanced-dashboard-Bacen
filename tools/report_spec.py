@@ -197,8 +197,8 @@ def _chrome(page: str, title: str) -> list[Visual]:
                paragraphs=[(title, "title"), (PAGE_SUBTITLES[title], "subtitle")], style="ghost"),
         Visual("reset", "actionButton", cell(7, 1, 22, 32), title="Reset filters",
                action=("Bookmark", page), style="ghost_button"),
-        Visual("period", "slicer", cell(8, 4, 12, 56), roles={"Values": [col("DimCalendario", "Date")]},
-               title="Period", sync=SYNC_GROUP, mode="Between"),
+        Visual("period", "slicer", cell(8, 4, 12, 60), roles={"Values": [col("DimCalendario", "Date")]},
+               title=None, sync=SYNC_GROUP, mode="Between"),
     ]
     return visuals
 

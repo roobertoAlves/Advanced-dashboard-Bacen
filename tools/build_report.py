@@ -236,13 +236,15 @@ def _button_objects(visual: spec.Visual) -> dict:
             {"properties": {"show": boolean(filled)}},
             {"properties": {"fillColor": color(fill_color), "transparency": double(0)}, "selector": {"id": "default"}},
         ],
-        "text": [{"properties": {
-            "show": boolean(True),
-            "text": text(visual.title or ""),
-            "fontColor": color(label_color),
-            "fontSize": double(9 if nav else 11),
-            "fontFamily": text(FONT_SEMIBOLD if active else FONT),
-        }}],
+        "text": [
+            {"properties": {"show": boolean(True)}},
+            {"properties": {
+                "text": text(visual.title or ""),
+                "fontColor": color(label_color),
+                "fontSize": double(9 if nav else 11),
+                "fontFamily": text(FONT_SEMIBOLD if active else FONT),
+            }, "selector": {"id": "default"}},
+        ],
     }
 
 
